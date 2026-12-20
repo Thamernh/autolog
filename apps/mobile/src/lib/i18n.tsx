@@ -24,6 +24,13 @@ const en = {
   required: 'Required', ends: 'Ends', active: 'Active', expiring: 'Ending soon', expired: 'Expired', kmLeft: 'km left', kmOver: 'km overdue', daysLeft: 'days left', daysOver: 'days overdue',
   welcomeTitle: 'Every service, every riyal, on record.', getStarted: 'Get started', chooseLang: 'Choose your language', deleteConfirm: 'Delete this record?',
   restartRtl: 'Restart the app to apply the layout direction.', source: 'Source', voiceSrc: 'Voice', manualSrc: 'Manual', scanSrc: 'Scan', expenses: 'Expenses', byCategory: 'By category', privacy: 'Privacy', exportData: 'Export my data',
+  period: 'Period', allCars: 'All cars', thisYear: 'This year', last12: 'Last 12 months', allTime: 'All time', byVehicle: 'By vehicle', byWorkshop: 'By workshop', monthly: 'Monthly spend', visits: 'visits', records: 'records', total: 'Total', noSpend: 'No costs logged in this period.',
+  addReminder: 'Add reminder', reminderTitle: 'What to remind you about', dueKm: 'Due at odometer (km)', dueDate: 'Due date (YYYY-MM-DD)', dueEither: 'Set a mileage, a date, or both.', completed: 'Completed', noReminders: 'No reminders. Saving a record creates them automatically.', noWarranties: 'No warranties yet. Mention the warranty when you log a part.', undo: 'Undo',
+  invoice: 'Invoice', attachInvoice: 'Attach invoice photo', takePhoto: 'Take photo', fromLibrary: 'Choose from library', vatIncl: 'Total incl. 15% VAT', netAmount: 'Amount before VAT', vatAmount: 'VAT 15%', invoices: 'Invoices', noInvoice: 'No invoice attached.', scanNote: 'Automatic reading of invoice fields arrives with cloud sync.',
+  mileageHistory: 'Mileage history', avgPerMonth: 'Average per month', editRecord: 'Edit record',
+  lastTime: 'Last time', notFound: 'I couldn’t find a matching record.', openRecord: 'Open record', ago: 'ago', daysAgoUnit: 'days',
+  obVehicleTitle: 'Add your first car', obMileageTitle: 'What does the odometer say?', obMileageHint: 'Used for oil-change and service reminders. You can update it any time.', obVoiceTitle: 'Log by talking', obVoiceBody: 'After a service, tap the mic and say what was done, the mileage and the cost. AutoLog fills in the record, the warranty and the next reminder. You always check before saving.', obNotifTitle: 'Get reminders', obNotifBody: 'We’ll remind you before services are due and before warranties end.', allow: 'Allow notifications', notNow: 'Not now', next: 'Next', skip: 'Skip', finish: 'Finish',
+  notifService: 'Service due', notifWarranty: 'Warranty ending soon',
 };
 export type Dict = typeof en;
 const ar: Dict = {
@@ -46,6 +53,13 @@ const ar: Dict = {
   required: 'مطلوب', ends: 'ينتهي', active: 'ساري', expiring: 'ينتهي قريباً', expired: 'منتهي', kmLeft: 'كم متبقي', kmOver: 'كم متأخر', daysLeft: 'يوم متبقي', daysOver: 'يوم متأخر',
   welcomeTitle: 'كل صيانة، وكل ريال، موثّق.', getStarted: 'ابدأ', chooseLang: 'اختر لغتك', deleteConfirm: 'تحذف السجل؟',
   restartRtl: 'أعد تشغيل التطبيق لتطبيق اتجاه الواجهة.', source: 'المصدر', voiceSrc: 'صوت', manualSrc: 'يدوي', scanSrc: 'مسح', expenses: 'المصاريف', byCategory: 'حسب الفئة', privacy: 'الخصوصية', exportData: 'تصدير بياناتي',
+  period: 'الفترة', allCars: 'كل السيارات', thisYear: 'هالسنة', last12: 'آخر ١٢ شهر', allTime: 'الكل', byVehicle: 'حسب السيارة', byWorkshop: 'حسب الورشة', monthly: 'المصروف الشهري', visits: 'زيارات', records: 'سجلات', total: 'المجموع', noSpend: 'ما فيه تكاليف في هالفترة.',
+  addReminder: 'أضف تذكير', reminderTitle: 'وش نذكرك فيه', dueKm: 'على العداد (كم)', dueDate: 'تاريخ الاستحقاق (YYYY-MM-DD)', dueEither: 'حدد ممشى أو تاريخ أو الاثنين.', completed: 'منجزة', noReminders: 'ما فيه تذكيرات. حفظ السجل يسويها تلقائياً.', noWarranties: 'ما فيه ضمانات. اذكر الضمان لما تسجل القطعة.', undo: 'تراجع',
+  invoice: 'الفاتورة', attachInvoice: 'أرفق صورة الفاتورة', takePhoto: 'صوّر', fromLibrary: 'اختر من الصور', vatIncl: 'الإجمالي شامل الضريبة ١٥٪', netAmount: 'المبلغ قبل الضريبة', vatAmount: 'ضريبة القيمة المضافة ١٥٪', invoices: 'الفواتير', noInvoice: 'ما فيه فاتورة مرفقة.', scanNote: 'القراءة التلقائية للفاتورة تجي مع المزامنة السحابية.',
+  mileageHistory: 'سجل الممشى', avgPerMonth: 'المعدل الشهري', editRecord: 'تعديل السجل',
+  lastTime: 'آخر مرة', notFound: 'ما لقيت سجل مطابق.', openRecord: 'افتح السجل', ago: 'قبل', daysAgoUnit: 'يوم',
+  obVehicleTitle: 'أضف سيارتك الأولى', obMileageTitle: 'كم العداد الحين؟', obMileageHint: 'نستخدمه لتذكيرات الزيت والصيانة. تقدر تحدثه أي وقت.', obVoiceTitle: 'سجّل بالكلام', obVoiceBody: 'بعد الصيانة اضغط المايك وقل وش انسوى والممشى والتكلفة. أوتولوق يعبي السجل والضمان والتذكير الجاي، وأنت تراجع قبل الحفظ.', obNotifTitle: 'خلك على اطلاع', obNotifBody: 'نذكرك قبل موعد الصيانة وقبل ما ينتهي الضمان.', allow: 'فعّل الإشعارات', notNow: 'مو الحين', next: 'التالي', skip: 'تخطي', finish: 'إنهاء',
+  notifService: 'موعد صيانة', notifWarranty: 'الضمان قرب ينتهي',
 };
 
 export const CATEGORY_LABEL: Record<string, { en: string; ar: string }> = {

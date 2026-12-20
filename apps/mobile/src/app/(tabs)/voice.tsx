@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
-import { CATEGORIES, fmt, missingFields, type Category, type Extraction, type Vehicle } from '@autolog/core';
+import { CATEGORIES, daysBetween, findLastRecord, fmt, missingFields, type Category, type Extraction, type ServiceRecord, type Vehicle } from '@autolog/core';
 import { CATEGORY_LABEL, useI18n } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
@@ -33,15 +33,20 @@ export default function Voice() {
   const [ex, setEx] = useState<Extraction | null>(null);
   const [vehicleId, setVehicleId] = useState<string | undefined>();
   const [msg, setMsg] = useState<string | null>(null);
+  const [found, setFound] = useState<ServiceRecord | null>(null);
   const canRecord = s.mode === 'cloud';
 
   useEffect(() => { if (!vehicleId && s.vehicles[0]) setVehicleId(s.vehicles[0].id); }, [s.vehicles, vehicleId]);
 
   const handle = async (input: { audioUri?: string; text?: string }) => {
-    setPhase('processing'); setMsg(null);
+    setPhase('processing'); setMsg(null); setFound(null);
     try {
       const res = await understand(input, { lang, today: s.today, vehicles: s.vehicles.map((v) => ({ id: v.id, label: `${v.year} ${v.make} ${v.model}` })) });
       setTranscript(res.transcript);
+      if (res.extraction.intent === 'find') {
+        const r = findLastRecord(res.extraction, s.records, s.vehicles);
+        setFound(r); setMsg(r ? null : t.notFound); setPhase('idle'); return;
+      }
       if (res.extraction.intent !== 'record') { setMsg(t.notRecord); setPhase('idle'); return; }
       setEx(res.extraction);
       setVehicleId(matchVehicle(res.extraction.vehicleHint, s.vehicles)?.id);
@@ -125,6 +130,13 @@ export default function Voice() {
         {!canRecord && <Tag label={t.localMode} tone="warn" />}
       </View>
       {msg && <Card style={{ backgroundColor: c.was, borderColor: c.was }}><P small>{msg}</P></Card>}
+      {found && (() => { const fv = s.vehicles.find((x) => x.id === found.vehicleId); const ago = daysBetween(found.serviceDate, s.today); return (
+        <Card style={{ borderColor: c.ac }}>
+          <P muted small>{t.lastTime}{transcript ? ` · “${transcript}”` : ''}</P>
+          <P bold>{found.title}{fv ? ` · ${vehicleName(fv)}` : ''}</P>
+          <P>{[fmt.date(found.serviceDate, lang), lang === 'ar' ? `قبل ${ago} يوم` : `${ago} days ago`, found.odometerKm != null ? fmt.km(found.odometerKm, lang) : null, found.costSar != null ? fmt.sar(found.costSar, lang) : null].filter(Boolean).join(' · ')}</P>
+          <Button kind="secondary" title={t.openRecord} onPress={() => router.push({ pathname: '/record/[id]', params: { id: found.id } })} />
+        </Card>); })()}
       <Field label={t.orType} value={text} onChangeText={setText} multiline placeholder={t.voiceHint} />
       <Button title={t.extract} onPress={() => handle({ text })} disabled={!text.trim() || phase === 'processing'} />
     </Screen>

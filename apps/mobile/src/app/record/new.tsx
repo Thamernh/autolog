@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Image } from 'react-native';
+import { InvoicePicker, type PickedImage } from '@/ui/invoice';
 import { CATEGORIES, DEFAULT_INTERVAL_KM, validateOdometer, type Category } from '@autolog/core';
 import { CATEGORY_LABEL, useI18n } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
@@ -11,23 +13,25 @@ const digits = (x: string) => x.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥�
 export default function NewRecord() {
   const { t, lang } = useI18n();
   const s = useStore();
-  const p = useLocalSearchParams<{ vehicleId?: string }>();
-  const [vehicleId, setVehicleId] = useState(p.vehicleId ?? s.vehicles[0]?.id);
-  const [category, setCategory] = useState<Category>('oil');
-  const [title, setTitle] = useState('');
-  const [date, setDate] = useState(s.today);
-  const [km, setKm] = useState('');
-  const [cost, setCost] = useState('');
-  const [workshop, setWorkshop] = useState('');
-  const [parts, setParts] = useState('');
+  const p = useLocalSearchParams<{ vehicleId?: string; id?: string }>();
+  const ex = p.id ? s.records.find((r) => r.id === p.id) : undefined;
+  const [vehicleId, setVehicleId] = useState(ex?.vehicleId ?? p.vehicleId ?? s.vehicles[0]?.id);
+  const [category, setCategory] = useState<Category>(ex?.category ?? 'oil');
+  const [title, setTitle] = useState(ex?.title ?? '');
+  const [date, setDate] = useState(ex?.serviceDate ?? s.today);
+  const [km, setKm] = useState(ex?.odometerKm != null ? String(ex.odometerKm) : '');
+  const [cost, setCost] = useState(ex?.costSar != null ? String(ex.costSar) : '');
+  const [workshop, setWorkshop] = useState(ex?.workshopName ?? '');
+  const [parts, setParts] = useState(ex?.parts ?? '');
   const [warranty, setWarranty] = useState('');
-  const [nextKm, setNextKm] = useState(String(DEFAULT_INTERVAL_KM.oil));
-  const [notes, setNotes] = useState('');
+  const [nextKm, setNextKm] = useState(ex ? '' : String(DEFAULT_INTERVAL_KM.oil));
+  const [notes, setNotes] = useState(ex?.notes ?? '');
+  const [invoice, setInvoice] = useState<PickedImage | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const v = s.vehicles.find((x) => x.id === vehicleId);
   const kmN = Number(digits(km));
-  const odoCheck = v && kmN ? validateOdometer(kmN, v.odometerKm) : 'ok';
+  const odoCheck = v && kmN && !ex ? validateOdometer(kmN, v.odometerKm) : 'ok';
   const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= s.today;
 
   const pickCat = (k: Category) => { setCategory(k); setNextKm(DEFAULT_INTERVAL_KM[k] ? String(DEFAULT_INTERVAL_KM[k]) : ''); };
@@ -35,10 +39,17 @@ export default function NewRecord() {
     if (!v) return;
     setBusy(true); setErr(null);
     try {
-      await s.addRecord(
-        { vehicleId: v.id, type: 'maintenance', category, title: title.trim() || CATEGORY_LABEL[category][lang], serviceDate: date, odometerKm: kmN || null, costSar: cost ? Number(digits(cost)) : null, workshopName: workshop.trim() || null, parts: parts.trim() || null, notes: notes.trim() || null, source: 'manual', hasInvoice: false },
-        { warrantyMonths: Number(digits(warranty)) || undefined, nextIntervalKm: Number(digits(nextKm)) || undefined, brand: parts.trim() || undefined },
-      );
+      const fields = { vehicleId: v.id, category, title: title.trim() || CATEGORY_LABEL[category][lang], serviceDate: date, odometerKm: kmN || null, costSar: cost ? Number(digits(cost)) : null, workshopName: workshop.trim() || null, parts: parts.trim() || null, notes: notes.trim() || null };
+      let id = ex?.id;
+      if (ex) await s.updateRecord(ex.id, fields);
+      else {
+        const rec = await s.addRecord(
+          { ...fields, type: 'maintenance', source: 'manual', hasInvoice: false },
+          { warrantyMonths: Number(digits(warranty)) || undefined, nextIntervalKm: Number(digits(nextKm)) || undefined, brand: parts.trim() || undefined },
+        );
+        id = rec.id;
+      }
+      if (invoice && id) await s.attachInvoice(id, invoice.uri, invoice.base64);
       router.back();
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   };
@@ -46,6 +57,7 @@ export default function NewRecord() {
   if (!s.vehicles.length) return <Screen><P>{t.noVehicles}</P><Button title={t.addVehicle} onPress={() => router.replace('/vehicle/new')} /></Screen>;
   return (
     <Screen edges={['bottom']}>
+      {ex && <Stack.Screen options={{ title: t.editRecord }} />}
       <P bold>{t.vehicle}</P>
       <Row>{s.vehicles.map((x) => <Chip key={x.id} label={vehicleName(x)} on={x.id === vehicleId} onPress={() => setVehicleId(x.id)} />)}</Row>
       <P bold>{t.category}</P>
@@ -56,9 +68,12 @@ export default function NewRecord() {
       <Field label={t.cost} value={cost} onChangeText={setCost} keyboardType="decimal-pad" />
       <Field label={t.workshop} value={workshop} onChangeText={setWorkshop} />
       <Field label={t.parts} value={parts} onChangeText={setParts} />
-      <Field label={t.warrantyMonths} value={warranty} onChangeText={setWarranty} keyboardType="number-pad" />
-      <Field label={t.nextKm} value={nextKm} onChangeText={setNextKm} keyboardType="number-pad" />
+      {!ex && <Field label={t.warrantyMonths} value={warranty} onChangeText={setWarranty} keyboardType="number-pad" />}
+      {!ex && <Field label={t.nextKm} value={nextKm} onChangeText={setNextKm} keyboardType="number-pad" />}
       <Field label={t.notes} value={notes} onChangeText={setNotes} multiline />
+      <P bold>{t.invoice}</P>
+      {invoice ? <Image source={{ uri: invoice.uri }} style={{ width: '100%', height: 200, borderRadius: 10 }} resizeMode="contain" /> : null}
+      <InvoicePicker onPicked={setInvoice} />
       {err && <P small>{err}</P>}
       <Button title={t.save} onPress={save} loading={busy} disabled={!dateOk} />
     </Screen>

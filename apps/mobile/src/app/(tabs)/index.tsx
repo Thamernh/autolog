@@ -6,7 +6,7 @@ import { CATEGORY_LABEL, useI18n } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 import { reminderView, vehicleName } from '@/lib/view';
-import { Button, Card, Empty, H1, H2, P, Row, Screen, Tag } from '@/ui/kit';
+import { Button, Card, Chip, Empty, H1, H2, P, Row, Screen, Tag } from '@/ui/kit';
 import { RecordRow } from '@/ui/record-row';
 
 export default function Home() {
@@ -38,6 +38,12 @@ export default function Home() {
             <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.aci, alignItems: 'center', justifyContent: 'center' }}><Icon name="mic" color={c.ac} /></View>
             <View style={{ flex: 1, gap: 2 }}><Text style={{ color: c.aci, fontSize: 16, fontWeight: '700' }}>{t.voiceTitle}</Text><Text style={{ color: c.aci, opacity: 0.85, fontSize: 13 }}>{t.voiceHint}</Text></View>
           </Card>
+          <Row>
+            <Chip label={t.expenses} onPress={() => router.push('/expenses')} />
+            <Chip label={`${t.reminders} (${open.length})`} onPress={() => router.push('/reminders')} />
+            <Chip label={`${t.warranties} (${s.warranties.length})`} onPress={() => router.push('/warranties')} />
+            <Chip label={t.invoices} onPress={() => router.push('/invoices')} />
+          </Row>
           {attention.length > 0 && <H2>{t.reminders}</H2>}
           {attention.map(({ m, v, view }) => (
             <Card key={m.id} onPress={() => router.push({ pathname: '/vehicle/[id]', params: { id: v.id } })}>

@@ -32,6 +32,16 @@ export interface ServiceRecord {
   notes?: string | null;
   source: RecordSource;
   hasInvoice: boolean;
+  /** Local file/data URI (device mode) or storage path (cloud mode). */
+  invoiceUri?: string | null;
+}
+
+export interface MileageLog {
+  id: string;
+  vehicleId: string;
+  odometerKm: number;
+  loggedOn: string;
+  source: 'manual' | 'record';
 }
 
 export interface Warranty {

@@ -2,7 +2,7 @@
   "expo": {
     "name": "AutoLog",
     "slug": "autolog",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "autolog",
@@ -46,7 +46,8 @@
           "microphonePermission": "AutoLog uses the microphone so you can log car services by voice."
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,13 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
-import { buildFromExtraction, toISO, type Extraction, type Locale, type ServiceRecord, type Vehicle } from '@autolog/core';
+import { buildFromExtraction, toISO, type Extraction, type Locale, type Reminder, type ServiceRecord, type Vehicle } from '@autolog/core';
 import { supabase } from './supabase';
 import { EMPTY, LocalRepo, SupabaseRepo, type GarageData, type Repo } from './repo';
+import { useI18n } from './i18n';
+import { syncReminderNotifications } from './notify';
 
 type Mode = 'unknown' | 'local' | 'cloud' | 'signedOut';
 interface Store extends GarageData {
-  mode: Mode; session: Session | null; loading: boolean; error: string | null; today: string;
+  mode: Mode; session: Session | null; loading: boolean; error: string | null; today: string; onboarded: boolean | null;
+  finishOnboarding(): Promise<void>;
   refresh(): Promise<void>;
   chooseLocal(): Promise<void>;
   signOut(): Promise<void>;
@@ -16,12 +19,18 @@ interface Store extends GarageData {
   deleteVehicle(id: string): Promise<void>;
   addRecord(r: Omit<ServiceRecord, 'id'>, extra?: { warrantyMonths?: number; nextIntervalKm?: number; brand?: string }): Promise<ServiceRecord>;
   saveExtraction(e: Extraction, vehicle: Vehicle, lang: Locale, transcript?: string): Promise<ServiceRecord>;
+  updateRecord(id: string, p: Partial<ServiceRecord>): Promise<void>;
   deleteRecord(id: string): Promise<void>;
+  attachInvoice(recordId: string, uri: string, base64?: string | null): Promise<void>;
+  invoiceUrl(stored: string): Promise<string | null>;
+  addReminder(r: Omit<Reminder, 'id'>): Promise<void>;
+  deleteReminder(id: string): Promise<void>;
   setReminderDone(id: string, done: boolean): Promise<void>;
   logMileage(vehicleId: string, km: number): Promise<void>;
 }
 const Ctx = createContext<Store | null>(null);
 const MODE_KEY = 'autolog.mode';
+const OB_KEY = 'autolog.onboarded';
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<Mode>('unknown');
@@ -29,7 +38,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<GarageData>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  const { t } = useI18n();
   const today = toISO(new Date());
+  useEffect(() => { AsyncStorage.getItem(OB_KEY).then((v) => setOnboarded(v === '1')); }, []);
+  useEffect(() => { syncReminderNotifications(data.reminders, data.vehicles, today, t).catch(() => {}); }, [data.reminders, data.vehicles, today, t]);
 
   const repo: Repo | null = useMemo(() => (mode === 'cloud' && supabase ? new SupabaseRepo(supabase) : mode === 'local' ? new LocalRepo() : null), [mode]);
 
@@ -76,7 +89,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   });
 
   const value: Store = {
-    ...data, mode, session, loading, error, today, refresh,
+    ...data, mode, session, loading, error, today, refresh, onboarded,
+    finishOnboarding: async () => { await AsyncStorage.setItem(OB_KEY, '1'); setOnboarded(true); },
     chooseLocal: async () => { await AsyncStorage.setItem(MODE_KEY, 'local'); setMode('local'); },
     signOut: async () => { await supabase?.auth.signOut(); await AsyncStorage.removeItem(MODE_KEY); setSession(null); setData(EMPTY); setMode('signedOut'); },
     addVehicle: (v) => run((r) => r.addVehicle(v)),
@@ -90,7 +104,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       for (const m of built.reminders) await rp.addReminder({ ...m, sourceRecordId: rec.id });
       return rec;
     }),
+    updateRecord: (id, p) => run((r) => r.updateRecord(id, p)),
     deleteRecord: (id) => run((r) => r.deleteRecord(id)),
+    attachInvoice: (id, uri, b64) => run((r) => r.attachInvoice(id, uri, b64)),
+    invoiceUrl: async (stored) => {
+      if (/^(data:|file:|blob:|https?:|content:|ph:)/.test(stored)) return stored;
+      if (!supabase) return null;
+      const { data: u } = await supabase.storage.from('invoices').createSignedUrl(stored, 3600);
+      return u?.signedUrl ?? null;
+    },
+    addReminder: async (m) => { await run((r) => r.addReminder(m)); },
+    deleteReminder: (id) => run((r) => r.deleteReminder(id)),
     setReminderDone: (id, d) => run((r) => r.setReminderDone(id, d)),
     logMileage: (id, km) => run((r) => r.logMileage(id, km, today)),
   };

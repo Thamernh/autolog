@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Alert, Platform, View } from 'react-native';
-import { fmt, validateOdometer } from '@autolog/core';
+import { daysBetween, fmt, validateOdometer } from '@autolog/core';
 import { useI18n } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
 import { reminderView, vehicleFull, vehicleName, warrantyView } from '@/lib/view';
-import { Button, Card, Empty, Field, H1, H2, P, Row, Screen, Tag } from '@/ui/kit';
+import { Button, Card, Empty, Field, H1, H2, KV, P, Row, Screen, Tag } from '@/ui/kit';
 import { RecordRow } from '@/ui/record-row';
 
 export default function VehicleDetail() {
@@ -18,6 +18,9 @@ export default function VehicleDetail() {
   const recs = s.records.filter((r) => r.vehicleId === v.id);
   const rems = s.reminders.filter((m) => m.vehicleId === v.id && !m.done).map((m) => ({ m, view: reminderView(m, v, s.today, t, lang) }));
   const wars = s.warranties.filter((w) => w.vehicleId === v.id).map((w) => ({ w, view: warrantyView(w, s.today, t, lang) }));
+  const logs = s.mileage.filter((l) => l.vehicleId === v.id).sort((a, b) => (a.loggedOn < b.loggedOn ? -1 : a.loggedOn > b.loggedOn ? 1 : a.odometerKm - b.odometerKm));
+  const span = logs.length > 1 ? daysBetween(logs[0].loggedOn, logs[logs.length - 1].loggedOn) : 0;
+  const perMonth = span >= 30 ? Math.round(((logs[logs.length - 1].odometerKm - logs[0].odometerKm) / span) * 30) : null;
   const km = Number(odo.replace(/[^\d]/g, ''));
   const check = km ? validateOdometer(km, v.odometerKm) : 'ok';
 
@@ -37,7 +40,10 @@ export default function VehicleDetail() {
           <Button title={t.save} disabled={!km || check === 'lower'} onPress={async () => { await s.logMileage(v.id, km); setOdo(''); }} />
         </Row>
       </Card>
-      <Button title={`+ ${t.addRecord}`} onPress={() => router.push({ pathname: '/record/new', params: { vehicleId: v.id } })} />
+      <Row>
+        <Button title={`+ ${t.addRecord}`} onPress={() => router.push({ pathname: '/record/new', params: { vehicleId: v.id } })} />
+        <Button kind="secondary" title={`+ ${t.addReminder}`} onPress={() => router.push({ pathname: '/reminder/new', params: { vehicleId: v.id } })} />
+      </Row>
       {rems.length > 0 && <H2>{t.reminders}</H2>}
       {rems.map(({ m, view }) => (
         <Card key={m.id}>
@@ -53,6 +59,15 @@ export default function VehicleDetail() {
           <P muted small>{t.ends} {view.end}</P>
         </Card>
       ))}
+      {logs.length > 1 && (
+        <>
+          <H2>{t.mileageHistory}</H2>
+          <Card style={{ gap: 0 }}>
+            {perMonth != null && <KV k={t.avgPerMonth} v={fmt.km(perMonth, lang)} />}
+            {logs.slice(-6).reverse().map((l) => <KV key={l.id} k={fmt.date(l.loggedOn, lang)} v={fmt.km(l.odometerKm, lang)} />)}
+          </Card>
+        </>
+      )}
       <H2>{t.timeline}</H2>
       {!recs.length ? <Empty text={t.noRecords} /> : recs.map((r) => <RecordRow key={r.id} r={r} showVehicle={false} />)}
       <Row style={{ marginTop: 16 }}>

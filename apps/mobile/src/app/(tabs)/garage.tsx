@@ -26,7 +26,7 @@ export default function Garage() {
               <View style={{ flex: 1, gap: 2 }}>
                 <P bold>{vehicleName(v)}</P>
                 <P muted small>{vehicleFull(v)} · {fmt.km(v.odometerKm, lang)}</P>
-                <Row gap={6}>{over > 0 && <Tag label={`${over} ${t.overdue}`} tone="bad" />}<Tag label={`${n} ${t.timeline}`} /></Row>
+                <Row gap={6}>{over > 0 && <Tag label={`${over} ${t.overdue}`} tone="bad" />}<Tag label={`${n} ${t.records}`} /></Row>
               </View>
               <Icon name="chevron" color={c.mu} flipRtl rtl={rtl} />
             </Row>

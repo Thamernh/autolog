@@ -12,6 +12,12 @@ function Nav() {
     <Stack screenOptions={{ headerStyle: { backgroundColor: c.bg }, headerTintColor: c.tx, headerShadowVisible: false, contentStyle: { backgroundColor: c.bg }, headerBackTitle: '' }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      <Stack.Screen name="expenses" options={{ title: t.expenses }} />
+      <Stack.Screen name="reminders" options={{ title: t.reminders }} />
+      <Stack.Screen name="invoices" options={{ title: t.invoices }} />
+      <Stack.Screen name="warranties" options={{ title: t.warranties }} />
+      <Stack.Screen name="reminder/new" options={{ title: t.addReminder, presentation: 'modal' }} />
       <Stack.Screen name="vehicle/new" options={{ title: t.addVehicle, presentation: 'modal' }} />
       <Stack.Screen name="vehicle/[id]" options={{ title: '' }} />
       <Stack.Screen name="record/new" options={{ title: t.addRecord, presentation: 'modal' }} />

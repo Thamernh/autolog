@@ -47,3 +47,29 @@ describe('rules', () => {
     expect(splitVat(115)).toEqual({ net: 100, vat: 15 });
   });
 });
+
+import { summariseSpend, findLastRecord, inPeriod } from '../src';
+describe('insights', () => {
+  const recs = [
+    { id: 'a', vehicleId: 'v1', type: 'maintenance', category: 'battery', title: 'Battery', serviceDate: '2026-12-01', odometerKm: 138000, costSar: 450, workshopName: 'Desert Torque', source: 'voice', hasInvoice: false },
+    { id: 'b', vehicleId: 'v1', type: 'maintenance', category: 'oil', title: 'Oil', serviceDate: '2026-03-10', odometerKm: 130000, costSar: 280, workshopName: 'Desert Torque', source: 'manual', hasInvoice: false },
+    { id: 'c', vehicleId: 'v2', type: 'maintenance', category: 'battery', title: 'Battery', serviceDate: '2024-05-10', odometerKm: 60000, costSar: 400, workshopName: null, source: 'manual', hasInvoice: false },
+  ] as const;
+  it('summarises spend', () => {
+    const s = summariseSpend(recs as any, 'year', '2026-12-20');
+    expect(s.total).toBe(730);
+    expect(s.byWorkshop[0]).toEqual({ key: 'Desert Torque', total: 730, visits: 2 });
+    expect(s.byMonth).toHaveLength(12);
+    expect(s.byMonth[11]).toEqual({ key: '2026-12', total: 450 });
+    expect(summariseSpend(recs as any, 'all', '2026-12-20').total).toBe(1130);
+    expect(inPeriod('2026-01-01', '12m', '2026-12-20')).toBe(true);
+    expect(inPeriod('2025-11-30', '12m', '2026-12-20')).toBe(false);
+  });
+  it('finds last record by voice question', () => {
+    const e = parseUtterance('When did I last change the battery?', '2026-12-20');
+    expect(findLastRecord(e, recs as any, [raptor as any])?.id).toBe('a');
+    const ar = parseUtterance('متى آخر مرة غيرت البطارية؟', '2026-12-20');
+    expect(ar.intent).toBe('find');
+    expect(findLastRecord(ar, recs as any, [])?.id).toBe('a');
+  });
+});
