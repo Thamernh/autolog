@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
+import { CATEGORIES, fmt, missingFields, type Category, type Extraction, type Vehicle } from '@autolog/core';
+import { CATEGORY_LABEL, useI18n } from '@/lib/i18n';
+import { useStore } from '@/lib/store';
+import { useColors } from '@/lib/theme';
+import { understand } from '@/lib/voice-api';
+import { vehicleName } from '@/lib/view';
+import { Button, Card, Chip, Empty, Field, H1, P, Row, Screen, Tag } from '@/ui/kit';
+import { Icon } from '@/ui/icon';
+
+type Phase = 'idle' | 'recording' | 'processing' | 'confirm' | 'saved';
+const digits = (x: string) => Number(x.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[^\d.]/g, '')) || undefined;
+
+function matchVehicle(hint: string | undefined, vs: Vehicle[]): Vehicle | undefined {
+  if (!hint) return vs[0];
+  const h = hint.toLowerCase();
+  const alias: Record<string, string> = { 'رابتر': 'raptor', 'لاندكروزر': 'land cruiser', 'لاند': 'land', 'كامري': 'camry', 'باترول': 'patrol', 'تاهو': 'tahoe', 'اكسنت': 'accent', 'هايلكس': 'hilux' };
+  const key = alias[h] ?? h;
+  return vs.find((v) => `${v.make} ${v.model} ${v.nickname ?? ''}`.toLowerCase().includes(key)) ?? vs[0];
+}
+
+export default function Voice() {
+  const c = useColors();
+  const { t, lang } = useI18n();
+  const s = useStore();
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [text, setText] = useState('');
+  const [transcript, setTranscript] = useState('');
+  const [ex, setEx] = useState<Extraction | null>(null);
+  const [vehicleId, setVehicleId] = useState<string | undefined>();
+  const [msg, setMsg] = useState<string | null>(null);
+  const canRecord = s.mode === 'cloud';
+
+  useEffect(() => { if (!vehicleId && s.vehicles[0]) setVehicleId(s.vehicles[0].id); }, [s.vehicles, vehicleId]);
+
+  const handle = async (input: { audioUri?: string; text?: string }) => {
+    setPhase('processing'); setMsg(null);
+    try {
+      const res = await understand(input, { lang, today: s.today, vehicles: s.vehicles.map((v) => ({ id: v.id, label: `${v.year} ${v.make} ${v.model}` })) });
+      setTranscript(res.transcript);
+      if (res.extraction.intent !== 'record') { setMsg(t.notRecord); setPhase('idle'); return; }
+      setEx(res.extraction);
+      setVehicleId(matchVehicle(res.extraction.vehicleHint, s.vehicles)?.id);
+      setPhase('confirm');
+    } catch {
+      setMsg(t.voiceOffline); setPhase('idle');
+    }
+  };
+
+  const toggleMic = async () => {
+    if (!canRecord) { setMsg(t.voiceOffline); return; }
+    if (phase === 'recording') {
+      await recorder.stop();
+      if (recorder.uri) handle({ audioUri: recorder.uri }); else setPhase('idle');
+      return;
+    }
+    const perm = await requestRecordingPermissionsAsync();
+    if (!perm.granted) { setMsg(t.micDenied); return; }
+    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+    await recorder.prepareToRecordAsync();
+    recorder.record();
+    setPhase('recording'); setMsg(null);
+  };
+
+  const set = (k: keyof Extraction, v: any) => setEx((e) => (e ? { ...e, [k]: v } : e));
+  const v = s.vehicles.find((x) => x.id === vehicleId);
+  const missing = ex ? missingFields(ex) : [];
+
+  const save = async () => {
+    if (!ex || !v || !ex.category) return;
+    await s.saveExtraction(ex, v, lang, transcript);
+    setPhase('saved');
+  };
+  const reset = () => { setPhase('idle'); setEx(null); setText(''); setTranscript(''); setMsg(null); };
+
+  if (!s.vehicles.length) return <Screen><H1>{t.voice}</H1><Empty text={t.noVehicles} action={<Button title={t.addVehicle} onPress={() => router.push('/vehicle/new')} />} /></Screen>;
+
+  if (phase === 'confirm' && ex) return (
+    <Screen>
+      <H1>{t.confirmTitle}</H1>
+      {transcript ? <Card style={{ backgroundColor: c.sf2 }}><P small muted>“{transcript}”</P></Card> : null}
+      <P bold>{t.vehicle}</P>
+      <Row>{s.vehicles.map((x) => <Chip key={x.id} label={vehicleName(x)} on={x.id === vehicleId} onPress={() => setVehicleId(x.id)} />)}</Row>
+      <P bold>{t.category}</P>
+      <Row>{CATEGORIES.map((k) => <Chip key={k} label={CATEGORY_LABEL[k][lang]} on={ex.category === k} onPress={() => { set('category', k as Category); set('title', CATEGORY_LABEL[k]); }} />)}</Row>
+      <Field label={t.date} value={ex.serviceDate ?? ''} onChangeText={(x) => set('serviceDate', x)} />
+      <Field label={t.mileage} value={ex.odometerKm != null ? String(ex.odometerKm) : ''} onChangeText={(x) => set('odometerKm', digits(x))} keyboardType="number-pad" error={missing.includes('odometerKm') ? t.required : null} />
+      <Field label={t.cost} value={ex.costSar != null ? String(ex.costSar) : ''} onChangeText={(x) => set('costSar', digits(x))} keyboardType="decimal-pad" error={missing.includes('costSar') ? t.required : null} />
+      <Field label={t.parts} value={[ex.brand, ex.grade].filter(Boolean).join(' ')} onChangeText={(x) => { set('brand', x || undefined); set('grade', undefined); }} />
+      <Field label={t.workshop} value={ex.workshopName ?? ''} onChangeText={(x) => set('workshopName', x || undefined)} />
+      <Field label={t.warrantyMonths} value={ex.warrantyMonths ? String(ex.warrantyMonths) : ''} onChangeText={(x) => set('warrantyMonths', digits(x))} keyboardType="number-pad" />
+      {(ex.category === 'oil' || ex.nextIntervalKm) && <Field label={t.nextKm} value={ex.nextIntervalKm ? String(ex.nextIntervalKm) : '10000'} onChangeText={(x) => set('nextIntervalKm', digits(x))} keyboardType="number-pad" />}
+      <Button title={t.save} onPress={save} disabled={!ex.category || !v} />
+      <Button kind="ghost" title={t.cancel} onPress={reset} />
+    </Screen>
+  );
+
+  if (phase === 'saved') return (
+    <Screen>
+      <Card style={{ alignItems: 'center', gap: 12, paddingVertical: 32 }}>
+        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.oks, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" color={c.ok} size={28} /></View>
+        <P bold center>{t.savedOk}</P>
+        {ex && v && <P muted small center>{[ex.title?.[lang], ex.odometerKm ? fmt.km(ex.odometerKm, lang) : null, ex.costSar ? fmt.sar(ex.costSar, lang) : null].filter(Boolean).join(' · ')}</P>}
+      </Card>
+      {v && <Button kind="secondary" title={vehicleName(v)} onPress={() => router.push({ pathname: '/vehicle/[id]', params: { id: v.id } })} />}
+      <Button title={t.tapToTalk} onPress={reset} />
+    </Screen>
+  );
+
+  const rec = phase === 'recording';
+  return (
+    <Screen>
+      <H1>{t.voiceTitle}</H1>
+      <P muted>{t.voiceHint}</P>
+      <View style={{ alignItems: 'center', gap: 14, paddingVertical: 24 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={rec ? t.listening : t.tapToTalk} onPress={toggleMic} disabled={phase === 'processing'}
+          style={({ pressed }) => ({ width: 132, height: 132, borderRadius: 66, backgroundColor: rec ? c.ba : c.ac, alignItems: 'center', justifyContent: 'center', opacity: canRecord ? (pressed ? 0.85 : 1) : 0.5, borderWidth: rec ? 10 : 0, borderColor: c.bas })}>
+          {phase === 'processing' ? <ActivityIndicator color={c.aci} size="large" /> : <Icon name={rec ? 'stop' : 'mic'} color={c.aci} size={52} />}
+        </Pressable>
+        <Text style={{ color: c.mu, fontSize: 14, fontWeight: '600' }}>{phase === 'processing' ? t.processing : rec ? t.listening : t.tapToTalk}</Text>
+        {!canRecord && <Tag label={t.localMode} tone="warn" />}
+      </View>
+      {msg && <Card style={{ backgroundColor: c.was, borderColor: c.was }}><P small>{msg}</P></Card>}
+      <Field label={t.orType} value={text} onChangeText={setText} multiline placeholder={t.voiceHint} />
+      <Button title={t.extract} onPress={() => handle({ text })} disabled={!text.trim() || phase === 'processing'} />
+    </Screen>
+  );
+}

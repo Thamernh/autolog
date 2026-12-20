@@ -1,0 +1,18 @@
+project_id = "autolog"
+
+[api]
+port = 54321
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+site_url = "http://localhost:8081"
+additional_redirect_urls = ["autolog://"]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false

@@ -1,0 +1,34 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { I18nProvider, useI18n } from '@/lib/i18n';
+import { StoreProvider } from '@/lib/store';
+import { useColors } from '@/lib/theme';
+
+function Nav() {
+  const c = useColors();
+  const { t } = useI18n();
+  return (
+    <Stack screenOptions={{ headerStyle: { backgroundColor: c.bg }, headerTintColor: c.tx, headerShadowVisible: false, contentStyle: { backgroundColor: c.bg }, headerBackTitle: '' }}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="welcome" options={{ headerShown: false }} />
+      <Stack.Screen name="vehicle/new" options={{ title: t.addVehicle, presentation: 'modal' }} />
+      <Stack.Screen name="vehicle/[id]" options={{ title: '' }} />
+      <Stack.Screen name="record/new" options={{ title: t.addRecord, presentation: 'modal' }} />
+      <Stack.Screen name="record/[id]" options={{ title: '' }} />
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <I18nProvider>
+        <StoreProvider>
+          <StatusBar style="auto" />
+          <Nav />
+        </StoreProvider>
+      </I18nProvider>
+    </SafeAreaProvider>
+  );
+}
