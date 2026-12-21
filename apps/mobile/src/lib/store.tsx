@@ -5,6 +5,7 @@ import { buildFromExtraction, copyGarage, toISO, type CarDocument, type CopyRepo
 import { supabase } from './supabase';
 import { clearLocalGarage, EMPTY, LocalRepo, readLocalGarage, SupabaseRepo, type GarageData, type Repo } from './repo';
 import { useI18n } from './i18n';
+import { usePrefs } from './prefs';
 import { syncReminderNotifications } from './notify';
 
 type Mode = 'unknown' | 'local' | 'cloud' | 'signedOut';
@@ -51,7 +52,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const { t, lang } = useI18n();
   const today = toISO(new Date());
   useEffect(() => { AsyncStorage.getItem(OB_KEY).then((v) => setOnboarded(v === '1')); }, []);
-  useEffect(() => { syncReminderNotifications(data.reminders, data.vehicles, today, t, data.documents, lang).catch(() => {}); }, [data.reminders, data.vehicles, data.documents, today, t, lang]);
+  const { prefs } = usePrefs();
+  useEffect(() => {
+    const on = { service: prefs.notifMaint, warranty: prefs.notifWarranty, document: prefs.notifDocs };
+    syncReminderNotifications(data.reminders.filter((m) => on[m.kind]), data.vehicles, today, t, prefs.notifDocs ? data.documents : [], lang).catch(() => {});
+  }, [data.reminders, data.vehicles, data.documents, today, t, lang, prefs.notifMaint, prefs.notifWarranty, prefs.notifDocs]);
 
   const repo: Repo | null = useMemo(() => (mode === 'cloud' && supabase ? new SupabaseRepo(supabase) : mode === 'local' ? new LocalRepo() : null), [mode]);
 

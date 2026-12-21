@@ -3,12 +3,16 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { StoreProvider } from '@/lib/store';
-import { useColors } from '@/lib/theme';
+import { useColors, useIsDark } from '@/lib/theme';
+import { PrefsProvider } from '@/lib/prefs';
 
 function Nav() {
   const c = useColors();
+  const dark = useIsDark();
   const { t } = useI18n();
   return (
+    <>
+    <StatusBar style={dark ? 'light' : 'dark'} />
     <Stack screenOptions={{ headerStyle: { backgroundColor: c.bg }, headerTintColor: c.tx, headerShadowVisible: false, contentStyle: { backgroundColor: c.bg }, headerBackTitle: '' }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
@@ -18,6 +22,16 @@ function Nav() {
       <Stack.Screen name="invoices" options={{ title: t.invoices }} />
       <Stack.Screen name="warranties" options={{ title: t.warranties }} />
       <Stack.Screen name="documents" options={{ title: t.documents }} />
+      <Stack.Screen name="maintenance" options={{ title: t.maint }} />
+      <Stack.Screen name="schedule" options={{ title: t.schedule }} />
+      <Stack.Screen name="repairs" options={{ title: t.repairs }} />
+      <Stack.Screen name="timeline" options={{ title: t.timeline }} />
+      <Stack.Screen name="notifications" options={{ title: t.notifs }} />
+      <Stack.Screen name="settings" options={{ title: t.settings }} />
+      <Stack.Screen name="edit-profile" options={{ title: t.editProfile, presentation: 'modal' }} />
+      <Stack.Screen name="support" options={{ title: t.support }} />
+      <Stack.Screen name="warranty/[id]" options={{ title: t.warranties }} />
+      <Stack.Screen name="expense-category" options={{ title: t.expenses }} />
       <Stack.Screen name="document/new" options={{ title: t.addDocument, presentation: 'modal' }} />
       <Stack.Screen name="reminder/new" options={{ title: t.addReminder, presentation: 'modal' }} />
       <Stack.Screen name="vehicle/new" options={{ title: t.addVehicle, presentation: 'modal' }} />
@@ -25,18 +39,20 @@ function Nav() {
       <Stack.Screen name="record/new" options={{ title: t.addRecord, presentation: 'modal' }} />
       <Stack.Screen name="record/[id]" options={{ title: '' }} />
     </Stack>
+    </>
   );
 }
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
+      <PrefsProvider>
       <I18nProvider>
         <StoreProvider>
-          <StatusBar style="auto" />
           <Nav />
         </StoreProvider>
       </I18nProvider>
+      </PrefsProvider>
     </SafeAreaProvider>
   );
 }

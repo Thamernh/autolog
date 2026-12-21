@@ -113,7 +113,7 @@ export class SupabaseRepo implements Repo {
     return rFrom(ok(await this.db.from('service_records').insert(row).select().single()));
   }
   async updateRecord(id: string, p: Partial<ServiceRecord>) {
-    ok(await this.db.from('service_records').update(strip({ category: p.category, title: p.title, service_date: p.serviceDate, odometer_km: p.odometerKm, cost_sar: p.costSar, workshop_name: p.workshopName, parts: p.parts, notes: p.notes })).eq('id', id));
+    ok(await this.db.from('service_records').update(strip({ type: p.type, category: p.category, title: p.title, service_date: p.serviceDate, odometer_km: p.odometerKm, cost_sar: p.costSar, workshop_name: p.workshopName, parts: p.parts, notes: p.notes })).eq('id', id));
   }
   async deleteRecord(id: string) { ok(await this.db.from('service_records').delete().eq('id', id)); }
   async attachInvoice(recordId: string, uri: string) {
