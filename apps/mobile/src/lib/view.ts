@@ -1,5 +1,5 @@
-import { fmt, reminderStatus, warrantyStatus, type Locale, type Reminder, type Vehicle, type Warranty } from '@autolog/core';
-import type { Dict } from './i18n';
+import { documentStatus, fmt, reminderStatus, warrantyStatus, type CarDocument, type Locale, type Reminder, type Vehicle, type Warranty } from '@autolog/core';
+import { DOC_LABEL, fill, type Dict } from './i18n';
 
 export const vehicleName = (v: Vehicle) => v.nickname || `${v.year} ${v.make} ${v.model}`;
 export const vehicleFull = (v: Vehicle) => `${v.year} ${v.make} ${v.model}`;
@@ -19,3 +19,14 @@ export function warrantyView(w: Warranty, today: string, t: Dict, lang: Locale) 
   const st = warrantyStatus(w, today);
   return { ...st, end: fmt.date(st.endDate, lang), label: st.status === 'expired' ? t.expired : st.status === 'expiring' ? t.expiring : t.active, tone: (st.status === 'expired' ? 'neutral' : st.status === 'expiring' ? 'warn' : 'ok') as 'neutral' | 'warn' | 'ok' };
 }
+
+export const documentName = (d: CarDocument, lang: Locale) => (d.kind === 'other' && d.label ? d.label : DOC_LABEL[d.kind][lang]);
+
+export function documentView(d: CarDocument, today: string, t: Dict, lang: Locale) {
+  const st = documentStatus(d, today);
+  const label = st.status === 'expired' ? t.expired : st.status === 'expiring' ? t.expiring : t.valid;
+  const tone = (st.status === 'expired' ? 'bad' : st.status === 'expiring' ? 'warn' : 'ok') as 'bad' | 'warn' | 'ok';
+  const detail = st.daysLeft < 0 ? `${-st.daysLeft} ${t.daysOver}` : `${st.daysLeft} ${t.daysLeft}`;
+  return { ...st, label, tone, detail, end: fmt.date(d.expiryDate, lang), name: documentName(d, lang) };
+}
+export { fill };

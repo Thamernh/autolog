@@ -17,6 +17,8 @@ function Nav() {
       <Stack.Screen name="reminders" options={{ title: t.reminders }} />
       <Stack.Screen name="invoices" options={{ title: t.invoices }} />
       <Stack.Screen name="warranties" options={{ title: t.warranties }} />
+      <Stack.Screen name="documents" options={{ title: t.documents }} />
+      <Stack.Screen name="document/new" options={{ title: t.addDocument, presentation: 'modal' }} />
       <Stack.Screen name="reminder/new" options={{ title: t.addReminder, presentation: 'modal' }} />
       <Stack.Screen name="vehicle/new" options={{ title: t.addVehicle, presentation: 'modal' }} />
       <Stack.Screen name="vehicle/[id]" options={{ title: '' }} />

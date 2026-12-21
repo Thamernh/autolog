@@ -31,6 +31,10 @@ const en = {
   lastTime: 'Last time', notFound: 'I couldn’t find a matching record.', openRecord: 'Open record', ago: 'ago', daysAgoUnit: 'days',
   obVehicleTitle: 'Add your first car', obMileageTitle: 'What does the odometer say?', obMileageHint: 'Used for oil-change and service reminders. You can update it any time.', obVoiceTitle: 'Log by talking', obVoiceBody: 'After a service, tap the mic and say what was done, the mileage and the cost. AutoLog fills in the record, the warranty and the next reminder. You always check before saving.', obNotifTitle: 'Get reminders', obNotifBody: 'We’ll remind you before services are due and before warranties end.', allow: 'Allow notifications', notNow: 'Not now', next: 'Next', skip: 'Skip', finish: 'Finish',
   notifService: 'Service due', notifWarranty: 'Warranty ending soon',
+  documents: 'Documents', addDocument: 'Add document', editDocument: 'Edit document', noDocuments: 'No documents yet. Add your Istimara, insurance and Fahas so you never miss a renewal.',
+  docKind: 'Document', docLabel: 'Name', docNumber: 'Number (optional)', docProvider: 'Insurer / centre (optional)', expiryDate: 'Expiry date (YYYY-MM-DD)', valid: 'Valid', expiresOn: 'Expires', driverDoc: 'Driver (not tied to a car)',
+  notifDocSoon: 'Renewal coming up', notifDocToday: 'Expires today', inDays: 'in {n} days', docRenewHint: 'Istimara and licence renew through Absher. Fahas needs a booked appointment, and the Istimara can’t renew without a valid Fahas and insurance.',
+  createAccount: 'Create account to sync', moveTitle: 'Data on this device', moveBody: '{v} cars and {r} records are saved on this device only. Move them into your account so they sync and are backed up.', moveNow: 'Move to my account', moving: 'Moving…', moveDone: 'Moved {v} cars and {r} records.', moveInvoiceFail: '{n} invoice photos could not be uploaded; they are still on this device.', keepLocal: 'Not now',
 };
 export type Dict = typeof en;
 const ar: Dict = {
@@ -60,6 +64,10 @@ const ar: Dict = {
   lastTime: 'آخر مرة', notFound: 'ما لقيت سجل مطابق.', openRecord: 'افتح السجل', ago: 'قبل', daysAgoUnit: 'يوم',
   obVehicleTitle: 'أضف سيارتك الأولى', obMileageTitle: 'كم العداد الحين؟', obMileageHint: 'نستخدمه لتذكيرات الزيت والصيانة. تقدر تحدثه أي وقت.', obVoiceTitle: 'سجّل بالكلام', obVoiceBody: 'بعد الصيانة اضغط المايك وقل وش انسوى والممشى والتكلفة. أوتولوق يعبي السجل والضمان والتذكير الجاي، وأنت تراجع قبل الحفظ.', obNotifTitle: 'خلك على اطلاع', obNotifBody: 'نذكرك قبل موعد الصيانة وقبل ما ينتهي الضمان.', allow: 'فعّل الإشعارات', notNow: 'مو الحين', next: 'التالي', skip: 'تخطي', finish: 'إنهاء',
   notifService: 'موعد صيانة', notifWarranty: 'الضمان قرب ينتهي',
+  documents: 'الوثائق', addDocument: 'أضف وثيقة', editDocument: 'تعديل الوثيقة', noDocuments: 'ما فيه وثائق. أضف الاستمارة والتأمين والفحص الدوري عشان ما يفوتك تجديد.',
+  docKind: 'الوثيقة', docLabel: 'الاسم', docNumber: 'الرقم (اختياري)', docProvider: 'شركة التأمين / المركز (اختياري)', expiryDate: 'تاريخ الانتهاء (YYYY-MM-DD)', valid: 'سارية', expiresOn: 'تنتهي', driverDoc: 'للسائق (مو مرتبطة بسيارة)',
+  notifDocSoon: 'قرب موعد التجديد', notifDocToday: 'تنتهي اليوم', inDays: 'بعد {n} يوم', docRenewHint: 'الاستمارة والرخصة تتجدد من أبشر. الفحص الدوري يحتاج موعد، والاستمارة ما تتجدد إلا بفحص وتأمين ساريين.',
+  createAccount: 'أنشئ حساب للمزامنة', moveTitle: 'بيانات على هالجهاز', moveBody: '{v} سيارات و{r} سجلات محفوظة على هالجهاز بس. انقلها لحسابك عشان تتزامن وتنحفظ.', moveNow: 'انقلها لحسابي', moving: 'جاري النقل…', moveDone: 'تم نقل {v} سيارات و{r} سجلات.', moveInvoiceFail: '{n} صور فواتير ما انرفعت، وباقية على هالجهاز.', keepLocal: 'مو الحين',
 };
 
 export const CATEGORY_LABEL: Record<string, { en: string; ar: string }> = {
@@ -67,6 +75,13 @@ export const CATEGORY_LABEL: Record<string, { en: string; ar: string }> = {
   tyres: { en: 'Tyres', ar: 'كفرات' }, ac: { en: 'A/C', ar: 'مكيف' }, engine: { en: 'Engine', ar: 'مكينة' },
   fluids: { en: 'Fluids & transmission', ar: 'سوائل وقير' }, suspension: { en: 'Suspension', ar: 'نظام التعليق' }, other: { en: 'Other', ar: 'أخرى' },
 };
+
+export const DOC_LABEL: Record<string, { en: string; ar: string }> = {
+  registration: { en: 'Registration (Istimara)', ar: 'الاستمارة' }, insurance: { en: 'Insurance', ar: 'التأمين' },
+  inspection: { en: 'MVPI inspection (Fahas)', ar: 'الفحص الدوري' }, license: { en: 'Driving licence', ar: 'رخصة القيادة' }, other: { en: 'Other', ar: 'أخرى' },
+};
+/** Fills {name} placeholders. */
+export const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
 
 type Ctx = { lang: Locale; t: Dict; rtl: boolean; setLang: (l: Locale) => void; ready: boolean; hasChosen: boolean };
 const I18n = createContext<Ctx>({ lang: 'en', t: en, rtl: false, setLang: () => {}, ready: false, hasChosen: false });

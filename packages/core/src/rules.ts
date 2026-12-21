@@ -66,3 +66,16 @@ export function validateOdometer(newKm: number, lastKm: number): 'ok' | 'lower' 
 
 export const VAT_RATE = 0.15;
 export const splitVat = (gross: number) => { const net = Math.round((gross / (1 + VAT_RATE)) * 100) / 100; return { net, vat: Math.round((gross - net) * 100) / 100 }; };
+
+export type DocStatus = 'valid' | 'expiring' | 'expired';
+export const DOC_ALERT_DAYS = [30, 7, 0] as const;
+/** Expiring = within 30 days, the window in which Absher and insurers allow renewal without fuss. */
+export function documentStatus(d: { expiryDate: string }, today: string): { status: DocStatus; daysLeft: number } {
+  const daysLeft = daysBetween(today, d.expiryDate);
+  return { status: daysLeft < 0 ? 'expired' : daysLeft <= DOC_ALERT_DAYS[0] ? 'expiring' : 'valid', daysLeft };
+}
+
+/** Dates (ISO) on which to alert about a document: 30 and 7 days before, and on the day. Past dates are dropped. */
+export function documentAlertDates(d: { expiryDate: string }, today: string): { date: string; daysBefore: number }[] {
+  return DOC_ALERT_DAYS.map((n) => ({ date: addDays(d.expiryDate, -n), daysBefore: n })).filter((x) => x.date >= today);
+}
