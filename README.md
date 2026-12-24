@@ -19,10 +19,13 @@ Without `.env` the app runs in local mode (data on device only, typed voice inpu
 
 ## Connect Supabase
 1. Create a project at supabase.com (region: closest to KSA, e.g. Frankfurt or Mumbai).
-2. `npx supabase link --project-ref <ref>` then `npx supabase db push`.
+2. `npx supabase link --project-ref <ref>` then `npx supabase db push` (applies all files in `supabase/migrations`, including the v0.3 documents table).
 3. Auth → Email: enable "Email OTP" (6-digit code). Edit the "Magic Link" email template to show `{{ .Token }}`.
 4. Copy `apps/mobile/.env.example` to `.env` and fill in URL + anon key.
 5. Voice: `npx supabase secrets set ANTHROPIC_API_KEY=... STT_API_KEY=...` then `npx supabase functions deploy voice-extract`.
+
+## Device → cloud move
+People who used the app without an account keep their garage in the browser/device. After they sign in, Home offers **Move to my account**, which copies cars, records, invoices, warranties, reminders, mileage and documents into Supabase and then clears the device copy (kept if any invoice photo fails to upload).
 
 ## Deploy the web app to Hostinger (any plan)
 ```bash

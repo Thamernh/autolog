@@ -13,7 +13,7 @@ export default function Warranties() {
     <Screen edges={[]}>
       {!items.length && <Empty text={t.noWarranties} />}
       {items.map(({ w, v, view }) => (
-        <Card key={w.id} onPress={w.recordId ? () => router.push({ pathname: '/record/[id]', params: { id: w.recordId! } }) : undefined}>
+        <Card key={w.id} onPress={() => router.push({ pathname: '/warranty/[id]', params: { id: w.id } })}>
           <Row style={{ justifyContent: 'space-between' }}><P bold>{w.item}</P><Tag label={view.label} tone={view.tone} /></Row>
           <P muted small>{v ? vehicleName(v) + ' · ' : ''}{t.ends} {view.end}{view.daysLeft >= 0 ? ` · ${view.daysLeft} ${t.daysLeft}` : ''}</P>
         </Card>

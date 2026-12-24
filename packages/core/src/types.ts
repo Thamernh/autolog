@@ -80,3 +80,20 @@ export interface Extraction {
   nextIntervalKm?: number;
   workshopName?: string;
 }
+
+/** Official car documents that expire in KSA. `license` is the driver's licence, so it may have no vehicle. */
+export const DOC_KINDS = ['registration', 'insurance', 'inspection', 'license', 'other'] as const;
+export type DocKind = (typeof DOC_KINDS)[number];
+
+export interface CarDocument {
+  id: string;
+  vehicleId: string | null;
+  kind: DocKind;
+  /** Free label, used for kind "other" (e.g. "Parking permit"). */
+  label?: string | null;
+  number?: string | null;
+  /** Insurer, or inspection centre. */
+  provider?: string | null;
+  expiryDate: string; // ISO yyyy-mm-dd
+  notes?: string | null;
+}
