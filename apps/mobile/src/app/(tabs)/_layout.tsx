@@ -9,11 +9,14 @@ export default function TabsLayout() {
   const c = useColors();
   const { t, ready } = useI18n();
   const { mode, onboarded, vehicles, loading } = useStore();
-  if (!ready || mode === 'unknown') return <View style={{ flex: 1, backgroundColor: c.bg }} />;
-  if (mode === 'signedOut') return <Redirect href="/welcome" />;
-  if (onboarded === null || (loading && !vehicles.length)) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
-  if (!onboarded && !vehicles.length) return <Redirect href="/onboarding" />;
+  // Keep <Tabs> mounted while state loads: unmounting it on first load drops the URL's tab
+  // (e.g. /explore) and the navigator falls back to Home. Cover it instead, and only
+  // redirect once we know the user must sign in or onboard.
+  const waiting = !ready || mode === 'unknown' || (mode !== 'signedOut' && (onboarded === null || (loading && !vehicles.length)));
+  if (!waiting && mode === 'signedOut') return <Redirect href="/welcome" />;
+  if (!waiting && !onboarded && !vehicles.length) return <Redirect href="/onboarding" />;
   return (
+    <View style={{ flex: 1 }}>
     <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: c.ac, tabBarInactiveTintColor: c.mu, tabBarStyle: { backgroundColor: c.sf, borderTopColor: c.ln, height: 64, paddingTop: 6 }, tabBarLabelStyle: { fontSize: 11, fontWeight: '600' } }}>
       <Tabs.Screen name="index" options={{ title: t.home, tabBarIcon: ({ color }) => <Icon name="home" color={color as string} /> }} />
       <Tabs.Screen name="garage" options={{ title: t.garage, tabBarIcon: ({ color }) => <Icon name="car" color={color as string} /> }} />
@@ -24,5 +27,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="explore" options={{ title: t.explore, tabBarIcon: ({ color }) => <Icon name="compass" color={color as string} /> }} />
       <Tabs.Screen name="profile" options={{ title: t.profile, tabBarIcon: ({ color }) => <Icon name="user" color={color as string} /> }} />
     </Tabs>
+    {waiting && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg }} />}
+    </View>
   );
 }
