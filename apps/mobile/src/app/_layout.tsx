@@ -5,6 +5,7 @@ import { I18nProvider, useI18n } from '@/lib/i18n';
 import { StoreProvider } from '@/lib/store';
 import { useColors, useIsDark } from '@/lib/theme';
 import { PrefsProvider } from '@/lib/prefs';
+import { ExploreProvider } from '@/lib/explore';
 
 function Nav() {
   const c = useColors();
@@ -32,6 +33,16 @@ function Nav() {
       <Stack.Screen name="support" options={{ title: t.support }} />
       <Stack.Screen name="warranty/[id]" options={{ title: t.warranties }} />
       <Stack.Screen name="expense-category" options={{ title: t.expenses }} />
+      <Stack.Screen name="explore/problem" options={{ title: t.carFixes }} />
+      <Stack.Screen name="explore/case/[id]" options={{ title: t.repairCase }} />
+      <Stack.Screen name="explore/community" options={{ title: t.community }} />
+      <Stack.Screen name="explore/workshops" options={{ title: t.workshops }} />
+      <Stack.Screen name="explore/workshop/[id]" options={{ title: '' }} />
+      <Stack.Screen name="explore/review" options={{ title: t.writeReview, presentation: 'modal' }} />
+      <Stack.Screen name="explore/book" options={{ title: t.requestBooking, presentation: 'modal' }} />
+      <Stack.Screen name="explore/costs" options={{ title: t.costCompare }} />
+      <Stack.Screen name="explore/saved" options={{ title: t.saved }} />
+      <Stack.Screen name="explore/publish" options={{ title: t.shareCase, presentation: 'modal' }} />
       <Stack.Screen name="document/new" options={{ title: t.addDocument, presentation: 'modal' }} />
       <Stack.Screen name="reminder/new" options={{ title: t.addReminder, presentation: 'modal' }} />
       <Stack.Screen name="vehicle/new" options={{ title: t.addVehicle, presentation: 'modal' }} />
@@ -49,7 +60,9 @@ export default function RootLayout() {
       <PrefsProvider>
       <I18nProvider>
         <StoreProvider>
+        <ExploreProvider>
           <Nav />
+        </ExploreProvider>
         </StoreProvider>
       </I18nProvider>
       </PrefsProvider>

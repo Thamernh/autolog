@@ -21,6 +21,7 @@ export default function TabsLayout() {
         <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.ac, alignItems: 'center', justifyContent: 'center', marginTop: -18, opacity: focused ? 1 : 0.92 }}>
           <Icon name="mic" color={c.aci} size={24} />
         </View>) }} />
+      <Tabs.Screen name="explore" options={{ title: t.explore, tabBarIcon: ({ color }) => <Icon name="compass" color={color as string} /> }} />
       <Tabs.Screen name="profile" options={{ title: t.profile, tabBarIcon: ({ color }) => <Icon name="user" color={color as string} /> }} />
     </Tabs>
   );

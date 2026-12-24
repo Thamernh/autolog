@@ -30,3 +30,6 @@ export function documentView(d: CarDocument, today: string, t: Dict, lang: Local
   return { ...st, label, tone, detail, end: fmt.date(d.expiryDate, lang), name: documentName(d, lang) };
 }
 export { fill };
+
+/** Sentence-case a label (no effect on Arabic). */
+export const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);

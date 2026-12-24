@@ -39,6 +39,7 @@ export default function RecordDetail() {
       )}
       <Row>
         <Button kind="secondary" title={t.edit} onPress={() => router.push({ pathname: '/record/new', params: { id: r.id } })} />
+        {r.type === 'repair' && <Button kind="secondary" title={t.shareCase} onPress={() => router.push({ pathname: '/explore/publish', params: { recordId: r.id } })} />}
         <Button kind="ghost" title={t.delete} onPress={del} />
       </Row>
     </Screen>
