@@ -21,6 +21,7 @@ export function RecordRow({ r, showVehicle = true }: { r: ServiceRecord; showVeh
           {r.costSar != null && <P bold>{fmt.sar(r.costSar, lang)}</P>}
           <Row gap={4}>
             <Tag label={CATEGORY_LABEL[r.category][lang]} />
+            {r.type === 'repair' && <Tag label={t.repair} tone="warn" />}
             {r.source === 'voice' && <Tag label={t.voiceSrc} tone="accent" />}
           </Row>
         </View>

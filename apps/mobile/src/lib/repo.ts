@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { MileageLog, Reminder, ServiceRecord, Vehicle, Warranty } from '@autolog/core';
+import type { CarDocument, GarageSnapshot, MileageLog, Reminder, ServiceRecord, Vehicle, Warranty } from '@autolog/core';
 
-export interface GarageData { vehicles: Vehicle[]; records: ServiceRecord[]; warranties: Warranty[]; reminders: Reminder[]; mileage: MileageLog[] }
-export const EMPTY: GarageData = { vehicles: [], records: [], warranties: [], reminders: [], mileage: [] };
+export type GarageData = GarageSnapshot;
+export const EMPTY: GarageData = { vehicles: [], records: [], warranties: [], reminders: [], mileage: [], documents: [] };
 
 type New<T> = Omit<T, 'id'>;
 
@@ -22,12 +22,23 @@ export interface Repo {
   setReminderDone(id: string, done: boolean): Promise<void>;
   deleteReminder(id: string): Promise<void>;
   logMileage(vehicleId: string, km: number, date: string): Promise<void>;
+  addDocument(d: New<CarDocument>): Promise<CarDocument>;
+  updateDocument(id: string, patch: Partial<CarDocument>): Promise<void>;
+  deleteDocument(id: string): Promise<void>;
 }
 
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
+export const LOCAL_KEY = 'autolog.garage.v1';
+/** Reads what a device-only garage holds, without switching modes. */
+export async function readLocalGarage(): Promise<GarageData | null> {
+  const raw = await AsyncStorage.getItem(LOCAL_KEY);
+  return raw ? { ...EMPTY, ...JSON.parse(raw) } : null;
+}
+export const clearLocalGarage = () => AsyncStorage.removeItem(LOCAL_KEY);
+
 export class LocalRepo implements Repo {
-  private key = 'autolog.garage.v1';
+  private key = LOCAL_KEY;
   private data: GarageData = EMPTY;
   async load() { const raw = await AsyncStorage.getItem(this.key); this.data = raw ? { ...EMPTY, ...JSON.parse(raw) } : EMPTY; return this.data; }
   private async put(d: GarageData) { this.data = d; await AsyncStorage.setItem(this.key, JSON.stringify(d)); }
@@ -35,7 +46,7 @@ export class LocalRepo implements Repo {
   async updateVehicle(id: string, p: Partial<Vehicle>) { await this.put({ ...this.data, vehicles: this.data.vehicles.map((v) => (v.id === id ? { ...v, ...p } : v)) }); }
   async deleteVehicle(id: string) {
     const d = this.data;
-    await this.put({ vehicles: d.vehicles.filter((v) => v.id !== id), records: d.records.filter((r) => r.vehicleId !== id), warranties: d.warranties.filter((w) => w.vehicleId !== id), reminders: d.reminders.filter((r) => r.vehicleId !== id), mileage: d.mileage.filter((m) => m.vehicleId !== id) });
+    await this.put({ vehicles: d.vehicles.filter((v) => v.id !== id), documents: d.documents.filter((x) => x.vehicleId !== id), records: d.records.filter((r) => r.vehicleId !== id), warranties: d.warranties.filter((w) => w.vehicleId !== id), reminders: d.reminders.filter((r) => r.vehicleId !== id), mileage: d.mileage.filter((m) => m.vehicleId !== id) });
   }
   async addRecord(r: New<ServiceRecord>) {
     const x = { ...r, id: uid() };
@@ -61,6 +72,9 @@ export class LocalRepo implements Repo {
   async logMileage(vehicleId: string, km: number, date: string) {
     await this.put({ ...this.data, mileage: [...this.data.mileage, { id: uid(), vehicleId, odometerKm: km, loggedOn: date, source: 'manual' }], vehicles: this.data.vehicles.map((v) => (v.id === vehicleId && km > v.odometerKm ? { ...v, odometerKm: km } : v)) });
   }
+  async addDocument(d: New<CarDocument>) { const x = { ...d, id: uid() }; await this.put({ ...this.data, documents: [...this.data.documents, x] }); return x; }
+  async updateDocument(id: string, p: Partial<CarDocument>) { await this.put({ ...this.data, documents: this.data.documents.map((d) => (d.id === id ? { ...d, ...p } : d)) }); }
+  async deleteDocument(id: string) { await this.put({ ...this.data, documents: this.data.documents.filter((d) => d.id !== id) }); }
 }
 
 // ---- Supabase: map snake_case rows <-> domain objects ----
@@ -69,6 +83,8 @@ const vTo = (v: Partial<Vehicle>) => strip({ make: v.make, model: v.model, year:
 const rFrom = (r: any): ServiceRecord => ({ id: r.id, vehicleId: r.vehicle_id, type: r.type, category: r.category, title: r.title, serviceDate: r.service_date, odometerKm: r.odometer_km, costSar: r.cost_sar == null ? null : Number(r.cost_sar), workshopName: r.workshop_name, parts: r.parts, notes: r.notes, source: r.source, hasInvoice: (r.invoices?.length ?? 0) > 0, invoiceUri: r.invoices?.[0]?.storage_path ?? null });
 const wFrom = (r: any): Warranty => ({ id: r.id, vehicleId: r.vehicle_id, recordId: r.record_id, item: r.item, brand: r.brand, startDate: r.start_date, months: r.months });
 const lFrom = (r: any): MileageLog => ({ id: r.id, vehicleId: r.vehicle_id, odometerKm: r.odometer_km, loggedOn: r.logged_on, source: r.source });
+const dFrom = (r: any): CarDocument => ({ id: r.id, vehicleId: r.vehicle_id, kind: r.kind, label: r.label, number: r.number, provider: r.provider, expiryDate: r.expiry_date, notes: r.notes });
+const dTo = (d: Partial<CarDocument>) => strip({ vehicle_id: d.vehicleId, kind: d.kind, label: d.label, number: d.number, provider: d.provider, expiry_date: d.expiryDate, notes: d.notes });
 const mFrom = (r: any): Reminder => ({ id: r.id, vehicleId: r.vehicle_id, sourceRecordId: r.source_record_id, kind: r.kind, title: r.title, dueKm: r.due_km, dueDate: r.due_date, done: r.done });
 function strip<T extends object>(o: T): T { return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T; }
 function ok<T>(res: { data: T | null; error: any }): T { if (res.error) throw new Error(res.error.message); return (res.data ?? []) as T; }
@@ -76,17 +92,18 @@ function ok<T>(res: { data: T | null; error: any }): T { if (res.error) throw ne
 export class SupabaseRepo implements Repo {
   constructor(private db: SupabaseClient) {}
   async load(): Promise<GarageData> {
-    const [v, r, w, m, l] = await Promise.all([
+    const [v, r, w, m, l, d] = await Promise.all([
       this.db.from('vehicles').select('*').order('created_at'),
       this.db.from('service_records').select('*, invoices(id, storage_path)').order('service_date', { ascending: false }),
       this.db.from('warranties').select('*'),
       this.db.from('reminders').select('*'),
       this.db.from('mileage_logs').select('*').order('logged_on'),
+      this.db.from('vehicle_documents').select('*').order('expiry_date'),
     ]);
     const records = ok(r).map(rFrom);
     // Records also count as odometer readings.
     const fromRecords = records.filter((x) => x.odometerKm).map((x) => ({ id: 'r-' + x.id, vehicleId: x.vehicleId, odometerKm: x.odometerKm!, loggedOn: x.serviceDate, source: 'record' as const }));
-    return { vehicles: ok(v).map(vFrom), records, warranties: ok(w).map(wFrom), reminders: ok(m).map(mFrom), mileage: [...ok(l).map(lFrom), ...fromRecords] };
+    return { vehicles: ok(v).map(vFrom), records, warranties: ok(w).map(wFrom), reminders: ok(m).map(mFrom), mileage: [...ok(l).map(lFrom), ...fromRecords], documents: ok(d).map(dFrom) };
   }
   async addVehicle(v: New<Vehicle>) { return vFrom(ok(await this.db.from('vehicles').insert(vTo(v)).select().single())); }
   async updateVehicle(id: string, p: Partial<Vehicle>) { ok(await this.db.from('vehicles').update(vTo(p)).eq('id', id)); }
@@ -96,7 +113,7 @@ export class SupabaseRepo implements Repo {
     return rFrom(ok(await this.db.from('service_records').insert(row).select().single()));
   }
   async updateRecord(id: string, p: Partial<ServiceRecord>) {
-    ok(await this.db.from('service_records').update(strip({ category: p.category, title: p.title, service_date: p.serviceDate, odometer_km: p.odometerKm, cost_sar: p.costSar, workshop_name: p.workshopName, parts: p.parts, notes: p.notes })).eq('id', id));
+    ok(await this.db.from('service_records').update(strip({ type: p.type, category: p.category, title: p.title, service_date: p.serviceDate, odometer_km: p.odometerKm, cost_sar: p.costSar, workshop_name: p.workshopName, parts: p.parts, notes: p.notes })).eq('id', id));
   }
   async deleteRecord(id: string) { ok(await this.db.from('service_records').delete().eq('id', id)); }
   async attachInvoice(recordId: string, uri: string) {
@@ -111,4 +128,7 @@ export class SupabaseRepo implements Repo {
   async setReminderDone(id: string, done: boolean) { ok(await this.db.from('reminders').update({ done }).eq('id', id)); }
   async deleteReminder(id: string) { ok(await this.db.from('reminders').delete().eq('id', id)); }
   async logMileage(vehicleId: string, km: number, date: string) { ok(await this.db.from('mileage_logs').insert({ vehicle_id: vehicleId, odometer_km: km, logged_on: date })); }
+  async addDocument(d: New<CarDocument>) { return dFrom(ok(await this.db.from('vehicle_documents').insert(dTo(d)).select().single())); }
+  async updateDocument(id: string, p: Partial<CarDocument>) { ok(await this.db.from('vehicle_documents').update(dTo(p)).eq('id', id)); }
+  async deleteDocument(id: string) { ok(await this.db.from('vehicle_documents').delete().eq('id', id)); }
 }

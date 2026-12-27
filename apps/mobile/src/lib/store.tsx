@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
-import { buildFromExtraction, toISO, type Extraction, type Locale, type Reminder, type ServiceRecord, type Vehicle } from '@autolog/core';
+import { buildFromExtraction, copyGarage, toISO, type CarDocument, type CopyReport, type Extraction, type Locale, type Reminder, type ServiceRecord, type Vehicle } from '@autolog/core';
 import { supabase } from './supabase';
-import { EMPTY, LocalRepo, SupabaseRepo, type GarageData, type Repo } from './repo';
+import { clearLocalGarage, EMPTY, LocalRepo, readLocalGarage, SupabaseRepo, type GarageData, type Repo } from './repo';
 import { useI18n } from './i18n';
+import { usePrefs } from './prefs';
 import { syncReminderNotifications } from './notify';
 
 type Mode = 'unknown' | 'local' | 'cloud' | 'signedOut';
@@ -27,10 +28,18 @@ interface Store extends GarageData {
   deleteReminder(id: string): Promise<void>;
   setReminderDone(id: string, done: boolean): Promise<void>;
   logMileage(vehicleId: string, km: number): Promise<void>;
+  addDocument(d: Omit<CarDocument, 'id'>): Promise<void>;
+  updateDocument(id: string, p: Partial<CarDocument>): Promise<void>;
+  deleteDocument(id: string): Promise<void>;
+  /** Device-only garage found while signed in to the cloud; null when there is nothing to move. */
+  pendingLocal: { vehicles: number; records: number } | null;
+  moveLocalToCloud(): Promise<CopyReport>;
+  dismissLocal(): Promise<void>;
 }
 const Ctx = createContext<Store | null>(null);
 const MODE_KEY = 'autolog.mode';
 const OB_KEY = 'autolog.onboarded';
+const SKIP_MOVE_KEY = 'autolog.skipMove';
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<Mode>('unknown');
@@ -39,10 +48,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
-  const { t } = useI18n();
+  const [pendingLocal, setPendingLocal] = useState<GarageData | null>(null);
+  const { t, lang } = useI18n();
   const today = toISO(new Date());
   useEffect(() => { AsyncStorage.getItem(OB_KEY).then((v) => setOnboarded(v === '1')); }, []);
-  useEffect(() => { syncReminderNotifications(data.reminders, data.vehicles, today, t).catch(() => {}); }, [data.reminders, data.vehicles, today, t]);
+  const { prefs } = usePrefs();
+  useEffect(() => {
+    const on = { service: prefs.notifMaint, warranty: prefs.notifWarranty, document: prefs.notifDocs };
+    syncReminderNotifications(data.reminders.filter((m) => on[m.kind]), data.vehicles, today, t, prefs.notifDocs ? data.documents : [], lang).catch(() => {});
+  }, [data.reminders, data.vehicles, data.documents, today, t, lang, prefs.notifMaint, prefs.notifWarranty, prefs.notifDocs]);
 
   const repo: Repo | null = useMemo(() => (mode === 'cloud' && supabase ? new SupabaseRepo(supabase) : mode === 'local' ? new LocalRepo() : null), [mode]);
 
@@ -66,6 +80,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try { setData(await repo.load()); setError(null); } catch (e: any) { setError(e.message); } finally { setLoading(false); }
   }, [repo]);
   useEffect(() => { refresh(); }, [refresh]);
+
+  // Signed in to the cloud with a device-only garage still on this device: offer to move it.
+  useEffect(() => {
+    if (mode !== 'cloud') { setPendingLocal(null); return; }
+    (async () => {
+      if ((await AsyncStorage.getItem(SKIP_MOVE_KEY)) === '1') return;
+      const local = await readLocalGarage();
+      setPendingLocal(local && local.vehicles.length ? local : null);
+    })();
+  }, [mode]);
 
   const run = useCallback(async <T,>(fn: (r: Repo) => Promise<T>): Promise<T> => {
     if (!repo) throw new Error('Not ready');
@@ -117,6 +141,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     deleteReminder: (id) => run((r) => r.deleteReminder(id)),
     setReminderDone: (id, d) => run((r) => r.setReminderDone(id, d)),
     logMileage: (id, km) => run((r) => r.logMileage(id, km, today)),
+    addDocument: async (d) => { await run((r) => r.addDocument(d)); },
+    updateDocument: (id, p) => run((r) => r.updateDocument(id, p)),
+    deleteDocument: (id) => run((r) => r.deleteDocument(id)),
+    pendingLocal: pendingLocal ? { vehicles: pendingLocal.vehicles.length, records: pendingLocal.records.length } : null,
+    moveLocalToCloud: async () => {
+      if (!pendingLocal) return { vehicles: 0, records: 0, invoicesFailed: 0 };
+      const report = await run((r) => copyGarage(pendingLocal, r));
+      // Keep the device copy only if some invoice photos did not make it.
+      if (report.invoicesFailed) await AsyncStorage.setItem(SKIP_MOVE_KEY, '1'); else await clearLocalGarage();
+      setPendingLocal(null);
+      return report;
+    },
+    dismissLocal: async () => { await AsyncStorage.setItem(SKIP_MOVE_KEY, '1'); setPendingLocal(null); },
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -4,3 +4,8 @@ export * from './parse';
 export * from './rules';
 export * from './insights';
 export * as fmt from './format';
+export * from './migrate';
+export * from './schedule';
+export * from './explore';
+export * from './account';
+export * from './sample-explore';

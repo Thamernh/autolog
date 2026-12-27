@@ -11,11 +11,11 @@ const PRESETS = { en: ['Registration (Istimara) renewal', 'Insurance renewal', '
 export default function NewReminder() {
   const { t, lang } = useI18n();
   const s = useStore();
-  const p = useLocalSearchParams<{ vehicleId?: string }>();
+  const p = useLocalSearchParams<{ vehicleId?: string; title?: string; km?: string; date?: string }>();
   const [vehicleId, setVehicleId] = useState(p.vehicleId ?? s.vehicles[0]?.id);
-  const [title, setTitle] = useState('');
-  const [km, setKm] = useState('');
-  const [date, setDate] = useState('');
+  const [title, setTitle] = useState(p.title ?? '');
+  const [km, setKm] = useState(p.km ?? '');
+  const [date, setDate] = useState(p.date ?? '');
   const [busy, setBusy] = useState(false);
   const dateOk = !date || /^\d{4}-\d{2}-\d{2}$/.test(date);
   const valid = vehicleId && title.trim() && (digits(km) || (date && dateOk)) && dateOk;

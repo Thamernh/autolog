@@ -16,3 +16,8 @@ enable_signup = true
 [auth.email]
 enable_signup = true
 enable_confirmations = false
+
+# New-style API keys (publishable/secret) are not JWTs, so the gateway JWT check is off and
+# the function verifies the user's access token itself.
+[functions.voice-extract]
+verify_jwt = false

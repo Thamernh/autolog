@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { radius, useColors } from '@/lib/theme';
 import { useI18n } from '@/lib/i18n';
+import { Icon, type IconName } from './icon';
 
 export function Screen({ children, scroll = true, edges = ['top'] as const }: { children: ReactNode; scroll?: boolean; edges?: readonly ('top' | 'bottom')[] }) {
   const c = useColors();
@@ -97,5 +98,63 @@ const s = StyleSheet.create({
   chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center' },
   tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, alignSelf: 'flex-start' },
   input: { minHeight: 48, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 16 },
+  li: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 60, paddingVertical: 10 },
+  tile: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  stat: { flex: 1, padding: 8, borderRadius: 12, minWidth: 0 },
   kv: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
 });
+
+/** A row in a grouped list: icon tile, title, subtitle, optional trailing element, chevron when tappable. */
+export function ListItem({ icon, title, sub, right, onPress, last }: { icon?: IconName; title: string; sub?: string; right?: ReactNode; onPress?: () => void; last?: boolean }) {
+  const c = useColors();
+  const { rtl } = useI18n();
+  const body = (
+    <View style={[s.li, { borderBottomColor: c.ln, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth }]}>
+      {icon && <View style={[s.tile, { backgroundColor: c.sf2 }]}><Icon name={icon} size={20} color={c.tx} /></View>}
+      <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
+        <Text style={{ color: c.tx, fontSize: 15, fontWeight: '600' }} numberOfLines={2}>{title}</Text>
+        {sub ? <Text style={{ color: c.mu, fontSize: 13 }} numberOfLines={2}>{sub}</Text> : null}
+      </View>
+      {right}
+      {onPress && <Icon name="chevron" size={18} color={c.mu} flipRtl rtl={rtl} />}
+    </View>
+  );
+  return onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => pressed && { opacity: 0.6 }}>{body}</Pressable> : body;
+}
+
+/** Card holding ListItems edge to edge. */
+export function List({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const c = useColors();
+  return <View style={[s.card, { backgroundColor: c.sf, borderColor: c.ln, paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: 'hidden' }, style]}>{children}</View>;
+}
+
+/** Small metric tile: label above a bold value. */
+export function Stat({ label, value, tone, onPress }: { label: string; value: string; tone?: 'bad' | 'warn' | 'ok'; onPress?: () => void }) {
+  const c = useColors();
+  const color = tone === 'bad' ? c.ba : tone === 'warn' ? c.wa : tone === 'ok' ? c.ok : c.tx;
+  const inner = <><Text style={{ color: c.mu, fontSize: 12 }}>{label}</Text><Text style={{ color, fontSize: 13, fontWeight: '700', marginTop: 2 }} numberOfLines={1}>{value}</Text></>;
+  const st = [s.stat, { backgroundColor: c.sf2 }];
+  return onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={st}>{inner}</Pressable> : <View style={st}>{inner}</View>;
+}
+
+/** Labelled on/off switch row. */
+export function Toggle({ label, sub, value, onChange, last }: { label: string; sub?: string; value: boolean; onChange: (v: boolean) => void; last?: boolean }) {
+  const c = useColors();
+  return (
+    <View style={[s.li, { borderBottomColor: c.ln, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth }]}>
+      <View style={{ flex: 1, gap: 2 }}><Text style={{ color: c.tx, fontSize: 15, fontWeight: '500' }}>{label}</Text>{sub ? <Text style={{ color: c.mu, fontSize: 12 }}>{sub}</Text> : null}</View>
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: c.ac, false: c.ln }} thumbColor="#fff" />
+    </View>
+  );
+}
+
+/** Section header with an optional "See all" action. */
+export function Section({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
+      <Text accessibilityRole="header" style={[s.h2, { color: c.tx, marginTop: 0 }]}>{title}</Text>
+      {action && <Pressable accessibilityRole="button" onPress={onAction} hitSlop={8}><Text style={{ color: c.ac, fontSize: 14, fontWeight: '600' }}>{action}</Text></Pressable>}
+    </View>
+  );
+}

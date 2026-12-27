@@ -4,7 +4,7 @@ import { Alert, Platform, View } from 'react-native';
 import { daysBetween, fmt, validateOdometer } from '@autolog/core';
 import { useI18n } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
-import { reminderView, vehicleFull, vehicleName, warrantyView } from '@/lib/view';
+import { documentView, reminderView, vehicleFull, vehicleName, warrantyView } from '@/lib/view';
 import { Button, Card, Empty, Field, H1, H2, KV, P, Row, Screen, Tag } from '@/ui/kit';
 import { RecordRow } from '@/ui/record-row';
 
@@ -18,6 +18,7 @@ export default function VehicleDetail() {
   const recs = s.records.filter((r) => r.vehicleId === v.id);
   const rems = s.reminders.filter((m) => m.vehicleId === v.id && !m.done).map((m) => ({ m, view: reminderView(m, v, s.today, t, lang) }));
   const wars = s.warranties.filter((w) => w.vehicleId === v.id).map((w) => ({ w, view: warrantyView(w, s.today, t, lang) }));
+  const docs = s.documents.filter((d) => d.vehicleId === v.id).map((d) => ({ d, view: documentView(d, s.today, t, lang) })).sort((a, b) => a.view.daysLeft - b.view.daysLeft);
   const logs = s.mileage.filter((l) => l.vehicleId === v.id).sort((a, b) => (a.loggedOn < b.loggedOn ? -1 : a.loggedOn > b.loggedOn ? 1 : a.odometerKm - b.odometerKm));
   const span = logs.length > 1 ? daysBetween(logs[0].loggedOn, logs[logs.length - 1].loggedOn) : 0;
   const perMonth = span >= 30 ? Math.round(((logs[logs.length - 1].odometerKm - logs[0].odometerKm) / span) * 30) : null;
@@ -44,6 +45,14 @@ export default function VehicleDetail() {
         <Button title={`+ ${t.addRecord}`} onPress={() => router.push({ pathname: '/record/new', params: { vehicleId: v.id } })} />
         <Button kind="secondary" title={`+ ${t.addReminder}`} onPress={() => router.push({ pathname: '/reminder/new', params: { vehicleId: v.id } })} />
       </Row>
+      <H2>{t.documents}</H2>
+      {docs.map(({ d, view }) => (
+        <Card key={d.id} onPress={() => router.push({ pathname: '/document/new', params: { id: d.id } })}>
+          <Row style={{ justifyContent: 'space-between' }}><P bold>{view.name}</P><Tag label={view.label} tone={view.tone} /></Row>
+          <P muted small>{t.expiresOn} {view.end} · {view.detail}</P>
+        </Card>
+      ))}
+      <Button kind="secondary" title={`+ ${t.addDocument}`} onPress={() => router.push({ pathname: '/document/new', params: { vehicleId: v.id } })} />
       {rems.length > 0 && <H2>{t.reminders}</H2>}
       {rems.map(({ m, view }) => (
         <Card key={m.id}>
