@@ -41,7 +41,7 @@ export default function Profile() {
           <Stat label={t.documents} value={String(s.documents.length)} />
         </Row>
       </Card>
-      {s.mode === 'local' && backendConfigured && <Button title={t.createAccount} onPress={() => router.push('/welcome')} />}
+      {s.mode === 'local' && backendConfigured && <Button title={t.createAccount} onPress={() => router.push('/auth/register')} />}
       <List>
         <ListItem icon="bell" title={t.notifs} onPress={() => router.push('/notifications')} />
         <ListItem icon="gear" title={t.settings} onPress={() => router.push('/settings')} />
@@ -50,7 +50,7 @@ export default function Profile() {
         <ListItem icon="life" title={t.support} onPress={() => router.push('/support')} last />
       </List>
       <Button kind="ghost" title={t.signOut} onPress={async () => { await s.signOut(); router.replace('/welcome'); }} />
-      <P muted small center>AutoLog v0.5 · {s.mode === 'cloud' ? t.cloudNote : t.offlineNote}</P>
+      <P muted small center>AutoLog v0.6 · {s.mode === 'cloud' ? t.cloudNote : t.offlineNote}</P>
     </Screen>
   );
 }

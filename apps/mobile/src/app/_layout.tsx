@@ -6,6 +6,7 @@ import { StoreProvider } from '@/lib/store';
 import { useColors, useIsDark } from '@/lib/theme';
 import { PrefsProvider } from '@/lib/prefs';
 import { ExploreProvider } from '@/lib/explore';
+import { ProfileSync } from '@/lib/profile-sync';
 
 function Nav() {
   const c = useColors();
@@ -18,6 +19,9 @@ function Nav() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      <Stack.Screen name="auth/sign-in" options={{ title: t.signIn }} />
+      <Stack.Screen name="auth/register" options={{ title: t.createAcc }} />
+      <Stack.Screen name="auth/forgot" options={{ title: t.resetPassword }} />
       <Stack.Screen name="expenses" options={{ title: t.expenses }} />
       <Stack.Screen name="reminders" options={{ title: t.reminders }} />
       <Stack.Screen name="invoices" options={{ title: t.invoices }} />
@@ -61,6 +65,7 @@ export default function RootLayout() {
       <I18nProvider>
         <StoreProvider>
         <ExploreProvider>
+          <ProfileSync />
           <Nav />
         </ExploreProvider>
         </StoreProvider>

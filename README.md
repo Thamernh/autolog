@@ -20,7 +20,9 @@ Without `.env` the app runs in local mode (data on device only, typed voice inpu
 ## Connect Supabase
 1. Create a project at supabase.com (region: closest to KSA, e.g. Frankfurt or Mumbai).
 2. `npx supabase link --project-ref <ref>` then `npx supabase db push` (applies all files in `supabase/migrations`, including the v0.3 documents table).
-3. Auth → Email: enable "Email OTP" (6-digit code). Edit the "Magic Link" email template to show `{{ .Token }}`.
+3. Auth → Providers → Email: keep it on with **Confirm email** enabled. The app uses 6-digit codes, not links, so it works the same on web, iOS and Android. In Auth → Email Templates, put `{{ .Token }}` in **Confirm signup**, **Magic Link** and **Reset Password** (for example "Your AutoLog code: {{ .Token }}"). Set Auth → URL Configuration → Site URL to `https://autolog.pextrd.com`.
+   - Optional Google/Apple sign-in (web): enable the provider in Supabase, add the site URL to its redirect URLs, then set `EXPO_PUBLIC_AUTH_PROVIDERS=google,apple`.
+   - Until the URL and anon key are set, the app hides every sign-in form and shows "Accounts are coming soon".
 4. Copy `apps/mobile/.env.example` to `.env` and fill in URL + anon key.
 5. Voice: `npx supabase secrets set ANTHROPIC_API_KEY=... STT_API_KEY=...` then `npx supabase functions deploy voice-extract`.
 

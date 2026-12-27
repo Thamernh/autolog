@@ -1,38 +1,17 @@
-import { useState } from 'react';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { useI18n } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
-import { supabase } from '@/lib/supabase';
+import { backendConfigured } from '@/lib/supabase';
 import { useColors } from '@/lib/theme';
-import { Button, Card, Chip, Field, H1, P, Row, Screen } from '@/ui/kit';
+import { Button, Card, Chip, H1, P, Row, Screen } from '@/ui/kit';
 import { Icon } from '@/ui/icon';
 
 export default function Welcome() {
   const c = useColors();
   const { t, lang, setLang } = useI18n();
-  const { chooseLocal } = useStore();
-  const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-
-  const send = async () => {
-    if (!supabase) return;
-    setBusy(true); setErr(null);
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
-    setBusy(false);
-    if (error) setErr(error.message); else setSent(true);
-  };
-  const verify = async () => {
-    if (!supabase) return;
-    setBusy(true); setErr(null);
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
-    setBusy(false);
-    if (error) setErr(error.message); else router.replace('/');
-  };
-
+  const { chooseLocal, mode } = useStore();
+  const offline = async () => { if (mode !== 'local') await chooseLocal(); router.replace('/'); };
   return (
     <Screen>
       <View style={{ alignItems: 'center', gap: 12, marginTop: 24 }}>
@@ -46,17 +25,19 @@ export default function Welcome() {
         <P bold>{t.chooseLang}</P>
         <Row><Chip label="العربية" on={lang === 'ar'} onPress={() => setLang('ar')} /><Chip label="English" on={lang === 'en'} onPress={() => setLang('en')} /></Row>
       </Card>
-      {supabase ? (
-        <Card style={{ gap: 12 }}>
-          <P bold>{t.signIn}</P>
-          <Field label={t.email} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" inputMode="email" />
-          {sent && <Field label={t.code} value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} hint={t.codeSent} />}
-          {err && <P small>{err}</P>}
-          {sent ? <Button title={t.verify} onPress={verify} loading={busy} disabled={code.trim().length < 6} /> : <Button title={t.sendCode} onPress={send} loading={busy} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} />}
-        </Card>
-      ) : null}
-      <Button kind={supabase ? 'ghost' : 'primary'} title={supabase ? t.useOffline : t.getStarted} onPress={async () => { await chooseLocal(); router.replace('/'); }} />
-      <P muted small center>{t.offlineNote}</P>
+      {backendConfigured ? (
+        <>
+          <Button title={t.createAcc} onPress={() => router.push('/auth/register')} />
+          <Button kind="secondary" title={t.signIn} onPress={() => router.push('/auth/sign-in')} />
+          <Button kind="ghost" title={t.useOffline} onPress={offline} />
+          <P muted small center>{t.offlineNote}</P>
+        </>
+      ) : (
+        <>
+          <Button title={t.getStarted} onPress={offline} />
+          <Card><P bold>{t.accountsSoon}</P><P muted small>{t.accountsSoonBody}</P></Card>
+        </>
+      )}
     </Screen>
   );
 }
