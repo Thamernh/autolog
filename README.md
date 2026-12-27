@@ -23,8 +23,8 @@ Without `.env` the app runs in local mode (data on device only, typed voice inpu
 3. Auth → Providers → Email: keep it on with **Confirm email** enabled. The app uses 6-digit codes, not links, so it works the same on web, iOS and Android. In Auth → Email Templates, put `{{ .Token }}` in **Confirm signup**, **Magic Link** and **Reset Password** (for example "Your AutoLog code: {{ .Token }}"). Set Auth → URL Configuration → Site URL to `https://autolog.pextrd.com`.
    - Optional Google/Apple sign-in (web): enable the provider in Supabase, add the site URL to its redirect URLs, then set `EXPO_PUBLIC_AUTH_PROVIDERS=google,apple`.
    - Until the URL and anon key are set, the app hides every sign-in form and shows "Accounts are coming soon".
-4. Copy `apps/mobile/.env.example` to `.env` and fill in URL + anon key.
-5. Voice: `npx supabase secrets set ANTHROPIC_API_KEY=... STT_API_KEY=...` then `npx supabase functions deploy voice-extract`.
+4. Copy `apps/mobile/.env.example` to `.env` and fill in the project URL and the **publishable key** (`sb_publishable_…`, Settings → API Keys). The legacy anon key also works, but Supabase is deprecating it.
+5. Voice: `npx supabase secrets set ANTHROPIC_API_KEY=... STT_API_KEY=...` then `npx supabase functions deploy voice-extract`. The function reads the new secret key (`SUPABASE_SECRET_KEYS`) and falls back to the legacy service_role key; it checks the caller's sign-in itself (`verify_jwt = false` in `supabase/config.toml`).
 
 ## Device → cloud move
 People who used the app without an account keep their garage in the browser/device. After they sign in, Home offers **Move to my account**, which copies cars, records, invoices, warranties, reminders, mileage and documents into Supabase and then clears the device copy (kept if any invoice photo fails to upload).

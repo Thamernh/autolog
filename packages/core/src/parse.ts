@@ -14,10 +14,13 @@ const WORD_NUM: Record<string, number> = {
 
 const CATS: [Category, RegExp, L10n][] = [
   ['battery', /battery|بطارية|بطاريه/, { en: 'Battery replacement', ar: 'تغيير البطارية' }],
+  ['fluids', /transmission|gearbox|coolant|radiator|زيت (?:ال)?قير|القير|رديتر|ماء الرديتر|سائل/, { en: 'Transmission / coolant service', ar: 'صيانة القير والسوائل' }],
   ['oil', /\boil\b|زيت/, { en: 'Oil & filter change', ar: 'تغيير الزيت والفلتر' }],
   ['brakes', /brake|فحمات|فرامل|بريك/, { en: 'Brake service', ar: 'صيانة الفرامل' }],
   ['tyres', /tyre|tire|كفرات|كفر|إطار|اطار/, { en: 'Tyre replacement', ar: 'تغيير الكفرات' }],
-  ['ac', /\ba\/?c\b(?!\s?delco)|air ?con|مكيف|كمبروسر/, { en: 'A/C service', ar: 'صيانة المكيف' }],
+  ['ac', /\ba\/?c\b(?!\s?delco)|air ?con|مكيف|كمبروسر|فريون/, { en: 'A/C service', ar: 'صيانة المكيف' }],
+  ['suspension', /suspension|shock absorber|shocks|control arm|alignment|مساعدات|مقصات|تعليق|ميزان(?:يه|ية)?|ترصيص/, { en: 'Suspension work', ar: 'صيانة نظام التعليق' }],
+  ['engine', /spark plugs?|engine|timing (?:belt|chain)|بواجي|سير (?:ال)?مكينه|جنزير|مكينه/, { en: 'Engine work', ar: 'صيانة المكينة' }],
 ];
 
 const BRANDS: [RegExp, string][] = [

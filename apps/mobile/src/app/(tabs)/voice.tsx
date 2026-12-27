@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
-import { CATEGORIES, daysBetween, findLastRecord, fmt, missingFields, type Category, type Extraction, type ServiceRecord, type Vehicle } from '@autolog/core';
+import { CATEGORIES, daysBetween, findLastRecord, fmt, matchProblems, missingFields, type Problem, type Category, type Extraction, type ServiceRecord, type Vehicle } from '@autolog/core';
 import { CATEGORY_LABEL, useI18n } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 import { understand } from '@/lib/voice-api';
+import { browserSpeechAvailable, listen, type Listening } from '@/lib/speech-web';
+import { useExplore } from '@/lib/explore';
 import { vehicleName } from '@/lib/view';
 import { Button, Card, Chip, Empty, Field, H1, P, Row, Screen, Tag } from '@/ui/kit';
 import { Icon } from '@/ui/icon';
@@ -34,18 +36,31 @@ export default function Voice() {
   const [vehicleId, setVehicleId] = useState<string | undefined>();
   const [msg, setMsg] = useState<string | null>(null);
   const [found, setFound] = useState<ServiceRecord | null>(null);
-  const canRecord = s.mode === 'cloud';
+  const x = useExplore();
+  // Cloud: record audio, our server transcribes. Otherwise: the browser's speech service, when it has one.
+  const engine: 'server' | 'browser' | 'none' = s.mode === 'cloud' ? 'server' : browserSpeechAvailable() ? 'browser' : 'none';
+  const canRecord = engine !== 'none';
+  const [pickedLang, setSpeechLang] = useState<'ar' | 'en' | null>(null);
+  const speechLang = pickedLang ?? lang; // follows the app language until the user picks one
+  const [live, setLive] = useState('');
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const listening = useRef<Listening | null>(null);
+  useEffect(() => () => listening.current?.cancel(), []);
 
   useEffect(() => { if (!vehicleId && s.vehicles[0]) setVehicleId(s.vehicles[0].id); }, [s.vehicles, vehicleId]);
 
   const handle = async (input: { audioUri?: string; text?: string }) => {
-    setPhase('processing'); setMsg(null); setFound(null);
+    setPhase('processing'); setMsg(null); setFound(null); setProblem(null);
     try {
       const res = await understand(input, { lang, today: s.today, vehicles: s.vehicles.map((v) => ({ id: v.id, label: `${v.year} ${v.make} ${v.model}` })) });
       setTranscript(res.transcript);
       if (res.extraction.intent === 'find') {
         const r = findLastRecord(res.extraction, s.records, s.vehicles);
         setFound(r); setMsg(r ? null : t.notFound); setPhase('idle'); return;
+      }
+      if (res.extraction.intent === 'problem') {
+        const hit = matchProblems(res.transcript, x.problems)[0] ?? null;
+        setProblem(hit); setMsg(hit ? null : t.problemNoMatch); setPhase('idle'); return;
       }
       if (res.extraction.intent !== 'record') { setMsg(t.notRecord); setPhase('idle'); return; }
       setEx(res.extraction);
@@ -57,7 +72,18 @@ export default function Voice() {
   };
 
   const toggleMic = async () => {
-    if (!canRecord) { setMsg(t.voiceOffline); return; }
+    if (!canRecord) { setMsg(t.voiceUnsupported); return; }
+    if (engine === 'browser') {
+      if (phase === 'recording') { listening.current?.stop(); return; }
+      setMsg(null); setLive(''); setFound(null); setProblem(null);
+      listening.current = listen(speechLang, {
+        onText: setLive,
+        onDone: (txt) => { listening.current = null; setText(txt); handle({ text: txt }); },
+        onError: (r) => { listening.current = null; setPhase('idle'); setMsg(r === 'denied' ? t.micDenied : r === 'no-speech' ? t.noSpeech : t.speechFailed); },
+      });
+      if (listening.current) setPhase('recording');
+      return;
+    }
     if (phase === 'recording') {
       await recorder.stop();
       if (recorder.uri) handle({ audioUri: recorder.uri }); else setPhase('idle');
@@ -127,8 +153,17 @@ export default function Voice() {
           {phase === 'processing' ? <ActivityIndicator color={c.aci} size="large" /> : <Icon name={rec ? 'stop' : 'mic'} color={c.aci} size={52} />}
         </Pressable>
         <Text style={{ color: c.mu, fontSize: 14, fontWeight: '600' }}>{phase === 'processing' ? t.processing : rec ? t.listening : t.tapToTalk}</Text>
-        {!canRecord && <Tag label={t.localMode} tone="warn" />}
+        {engine === 'browser' && phase !== 'recording' && <Row><Chip label="العربية" on={speechLang === 'ar'} onPress={() => setSpeechLang('ar')} /><Chip label="English" on={speechLang === 'en'} onPress={() => setSpeechLang('en')} /></Row>}
+        {!canRecord && <Tag label={t.voiceTypeOnly} tone="warn" />}
       </View>
+      {rec && live ? <Card style={{ backgroundColor: c.sf2 }}><P>“{live}”</P></Card> : null}
+      {problem && (
+        <Card style={{ borderColor: c.ac }}>
+          <P muted small>{t.soundsLikeProblem}{transcript ? ` · “${transcript}”` : ''}</P>
+          <P bold>{problem.title[lang]}</P>
+          <Button title={t.seeFixes} onPress={() => router.push({ pathname: '/explore/problem', params: { key: problem.key, q: transcript } })} />
+        </Card>
+      )}
       {msg && <Card style={{ backgroundColor: c.was, borderColor: c.was }}><P small>{msg}</P></Card>}
       {found && (() => { const fv = s.vehicles.find((x) => x.id === found.vehicleId); const ago = daysBetween(found.serviceDate, s.today); return (
         <Card style={{ borderColor: c.ac }}>
@@ -139,6 +174,11 @@ export default function Voice() {
         </Card>); })()}
       <Field label={t.orType} value={text} onChangeText={setText} multiline placeholder={t.voiceHint} />
       <Button title={t.extract} onPress={() => handle({ text })} disabled={!text.trim() || phase === 'processing'} />
+      {engine === 'browser' && <P muted small>{t.browserSpeechNote}</P>}
+      <Card style={{ gap: 6 }}>
+        <P bold small>{t.trySaying}</P>
+        {t.voiceExamples.map((ex2) => <P key={ex2} muted small>• {ex2}</P>)}
+      </Card>
     </Screen>
   );
 }

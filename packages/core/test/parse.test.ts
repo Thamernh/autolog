@@ -73,3 +73,22 @@ describe('insights', () => {
     expect(findLastRecord(ar, recs as any, [])?.id).toBe('a');
   });
 });
+
+describe('more categories', () => {
+  const today = '2026-12-27';
+  it.each([
+    ['Transmission fluid change at 90,000 km, 650 riyals', 'fluids', 90000, 650],
+    ['غيرت زيت القير على ٩٠ ألف بـ ٦٥٠ ريال', 'fluids', 90000, 650],
+    ['New shock absorbers, 1,200 riyals', 'suspension', undefined, 1200],
+    ['سويت ميزانية وترصيص ب ١٥٠ ريال', 'suspension', undefined, 150],
+    ['Replaced spark plugs at 120k, 400 SAR', 'engine', 120000, 400],
+    ['عبيت فريون المكيف ب ٢٠٠ ريال', 'ac', undefined, 200],
+    ['Oil change today 140,000 km 280 riyals', 'oil', 140000, 280],
+  ])('%s', (text, cat, km, cost) => {
+    const e = parseUtterance(text, today);
+    expect(e.category).toBe(cat);
+    expect(e.odometerKm).toBe(km);
+    expect(e.costSar).toBe(cost);
+    expect(e.intent).toBe('record');
+  });
+});

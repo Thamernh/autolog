@@ -70,11 +70,18 @@ async function transcribe(audio: File, lang: string): Promise<string> {
 
 const anthropic = new Anthropic();
 
+/** Server key: new-style secret key (SUPABASE_SECRET_KEYS JSON) with the legacy service_role key as fallback. */
+function secretKey(): string {
+  try { const keys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}'); if (keys.default) return keys.default; } catch { /* not set */ }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+}
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, secretKey(), { auth: { persistSession: false } });
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
-  const auth = req.headers.get('Authorization') ?? '';
-  const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } } });
-  const { data: { user } } = await sb.auth.getUser();
+  // The caller must be a signed-in user: check their access token ourselves (verify_jwt is off, see config.toml).
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: { user } } = token ? await admin.auth.getUser(token) : { data: { user: null } };
   if (!user) return json({ error: 'unauthorized' }, 401);
 
   const form = await req.formData();
@@ -97,7 +104,6 @@ Deno.serve(async (req) => {
     messages: [{ role: 'user', content: `Today: ${ctx.today}\nDriver's vehicles: ${(ctx.vehicles ?? []).map((v) => v.label).join('; ') || 'none'}\n\nNote:\n${transcript}` }],
   } as any);
 
-  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   await admin.from('ai_usage').insert({ user_id: user.id, feature: 'extract', input_units: msg.usage.input_tokens, output_units: msg.usage.output_tokens, model: msg.model });
 
   if (msg.stop_reason === 'refusal') return json({ transcript, extraction: { intent: 'unknown' } });
