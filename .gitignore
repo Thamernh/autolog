@@ -11,3 +11,6 @@ android/
 .DS_Store
 supabase/.temp/
 supabase/.branches/
+.next/
+out/
+*.tsbuildinfo

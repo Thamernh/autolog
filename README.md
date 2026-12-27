@@ -5,6 +5,7 @@ Voice-first digital garage for drivers in Saudi Arabia (Arabic + English).
 | Path | What |
 |---|---|
 | `apps/mobile` | Expo (React Native) app: iOS, Android and web from one codebase |
+| `apps/web` | Next.js static site: public website (EN at `/`, AR at `/ar/`), workshop portal (`/workshop/`), admin portal (`/admin/`) |
 | `packages/core` | Shared TypeScript logic: types, offline EN/AR parser, reminder & warranty rules (unit-tested) |
 | `supabase/migrations` | Postgres schema with row-level security |
 | `supabase/functions/voice-extract` | Edge function: speech-to-text + Claude structured extraction |
@@ -34,6 +35,14 @@ People who used the app without an account keep their garage in the browser/devi
 cd apps/mobile && npx expo export --platform web
 ```
 Upload the contents of `apps/mobile/dist/` plus `deploy/hostinger/.htaccess` into `public_html` (or the subdomain's folder) with hPanel → File Manager. Enable SSL in hPanel.
+
+## Deploy the public site and portals
+```bash
+npm run build:web      # writes apps/web/out
+```
+Upload the contents of `apps/web/out/` plus `deploy/hostinger/site.htaccess` renamed to `.htaccess` into the site's folder. `NEXT_PUBLIC_APP_URL` sets where "Open the app" points (default `https://autolog.pextrd.com`).
+
+The workshop and admin portals currently run in **sample mode**: fictional data, actions saved only in the browser, `noindex`. Before they use real data they need sign-in with a `workshop` / `admin` role checked by row-level security; the pages must never be the only access control.
 
 ## Mobile stores
 `npx eas-cli build -p ios|android` then `eas submit`. Needs Apple Developer (USD 99/yr) and Google Play (USD 25 once).

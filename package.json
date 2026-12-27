@@ -1,9 +1,13 @@
 {
   "name": "autolog",
   "private": true,
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "test": "npm run test -w @autolog/core",
-    "typecheck": "npm run typecheck -w @autolog/core && npm run typecheck -w mobile"
+    "typecheck": "npm run typecheck -w @autolog/core && npm run typecheck -w mobile && npm run typecheck -w web",
+    "build:web": "npm run build -w web"
   }
 }

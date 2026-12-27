@@ -1,4 +1,4 @@
-import type { Problem, RepairCase, Review, Workshop } from '@autolog/core';
+import type { Problem, RepairCase, Review, Workshop } from './explore';
 
 /**
  * SAMPLE DATA. Fictional workshops, people, prices and phone numbers, used until the

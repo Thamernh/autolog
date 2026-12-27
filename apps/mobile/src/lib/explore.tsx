@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { toISO, type Problem, type RepairCase, type Review, type Workshop } from '@autolog/core';
-import { SAMPLE_CASES, SAMPLE_PROBLEMS, SAMPLE_REVIEWS, SAMPLE_WORKSHOPS } from '@/data/sample-explore';
+import { SAMPLE_CASES, SAMPLE_PROBLEMS, SAMPLE_REVIEWS, SAMPLE_WORKSHOPS } from '@autolog/core';
 
 /**
  * Community + workshop directory. Today: bundled sample data plus the user's own actions
